@@ -566,7 +566,7 @@
           <div class="seat-score"><span class="seat-rd">+${b.score} <small>this round</small></span><span class="seat-tot">${p.total}</span></div>
         </div>
         <div class="seat-body">
-          <div class="seat-cards">${row}</div>
+          <div class="seat-cards">${row}${p.status === 'stayed' && !p.sweep ? `<div class="bank-badge"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><rect x="4.5" y="11" width="15" height="10" rx="2.5" fill="#fff"/></svg>Closed · +${b.score}</div>` : ''}</div>
           <div class="seat-extras">${extrasHTML || '<span class="xhint">Bonus &amp; action cards</span>'}</div>
         </div>
       </div>`;
@@ -910,16 +910,29 @@
         toast(ev.extra ? `${nm(ev.p)} already has a Lifeline, so the extra one is discarded` : `Nobody can take the ${ACTION_NAME[ev.card.kind]}, so it's discarded`);
         await sleep(700);
         break;
-      case 'stay':
+      case 'stay': {
         render(s, ev.p);
         if (!ev.forced) sfx.bank();
-        toast(ev.forced ? `Out of cards, so ${nm(ev.p)} closes` : `${nm(ev.p)} closes with <b>${breakdown(s.players[ev.p]).score}</b>`);
-        await sleep(450);
+        const pts = breakdown(s.players[ev.p]).score;
+        if (mode !== 'local') {
+          // Online, everyone sees it clearly: a CLOSED stamp over that player's seat.
+          stamp('CLOSED', 'closed', ev.p === mySeat ? `You bank ${pts}` : `${s.players[ev.p].name} banks ${pts}`, ev.p);
+          await sleep(900);
+        } else {
+          toast(ev.forced ? `Out of cards, so ${nm(ev.p)} closes` : `${nm(ev.p)} closes with <b>${pts}</b>`);
+          await sleep(450);
+        }
         break;
+      }
       case 'skip':
         render(s, ev.p);
-        toast(`${nm(ev.p)} skips this turn`);
-        await sleep(400);
+        if (mode !== 'local') {
+          stamp('SKIP', 'skip', ev.p === mySeat ? 'You pass this turn' : `${s.players[ev.p].name} passes this turn`, ev.p);
+          await sleep(800);
+        } else {
+          toast(`${nm(ev.p)} skips this turn`);
+          await sleep(400);
+        }
         break;
       case 'leave':
         render(s, focusP);

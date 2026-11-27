@@ -896,3 +896,19 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #modal.results.final.tighter .achflow { margin-bottom: 6px; }
 #modal.results.final.tighter .achchip { padding: 2px 7px; font-size: 11px; }
 #modal.results.final.tightest .achflow { display: none; }
+
+/* ---------- closed players ---------- */
+/* A closed seat turns soft green, its cards fade back, and a badge shows what they banked. */
+.seat.stayed { border-color: rgba(34, 168, 92, .6); background: linear-gradient(180deg, #e7f7ed, #fff 70%); }
+.seat.stayed .seat-cards .card { opacity: .45; filter: saturate(.6); }
+.seat-cards { position: relative; }
+.bank-badge { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 15px; border-radius: 999px; background: var(--good); color: #fff; font-weight: 800; font-size: 15px; letter-spacing: .01em; white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(34, 168, 92, .35); animation: bankIn .35s cubic-bezier(.2, .9, .3, 1.3); }
+@keyframes bankIn { from { transform: translate(-50%, -50%) scale(.6); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+/* Online stamps when someone closes or skips. */
+#stamp.closed { background: var(--good); }
+#stamp.skip { background: #7d8da0; }
+/* Closed seats stay bright (only their cards fade), so the green badge stands out. */
+#seats.hasturn .seat.stayed:not(.turn) { opacity: 1; filter: none; }
+.bank-badge { width: max-content; }
