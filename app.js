@@ -1378,7 +1378,7 @@
     <h3>Action cards</h3>
     <div class="minis">${cardHTML({ kind: 'lock' })}${cardHTML({ kind: 'rush' })}${cardHTML({ kind: 'shield' })}</div>
     <ul><li><b>Chill</b>: pick anyone still in, even yourself. They keep their points and sit out the rest of the round.</li>
-      <li><b>Hat Trick</b>: pick anyone still in. They have to flip 3 cards in a row.</li>
+      <li><b>Hat Trick</b>: pick anyone still in. They have to flip 3 cards in a row. Any action card they flip happens right away.</li>
       <li><b>Lifeline</b>: keep it. It saves you from one bust. Collect as many as you can.</li>
       <li>Last one in? Chill and Hat Trick have to go to you.</li></ul>
 

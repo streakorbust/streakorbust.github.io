@@ -217,10 +217,9 @@
         // Keep every Lifeline you draw. Each one saves you from one bust.
         pl.shields.push(card);
         this.emit('place', { p, card });
-      } else if (rid) {
-        s.setAside[rid].push(card);
-        this.emit('setAside', { p, card });
       } else {
+        // Chill and Hat Trick take effect right away, even in the middle of a Hat Trick (house rule):
+        // the player picks a target now, then any Hat Trick cards still to come are flipped.
         s.tasks.unshift({ t: 'target', action: card.kind, from: p, card });
       }
     }

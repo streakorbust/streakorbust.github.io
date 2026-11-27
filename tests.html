@@ -2,7 +2,8 @@
 <html><head><meta charset="utf-8"><title>Streak or Bust Tests</title>
 <style>body{font:14px system-ui;background:#111;color:#eee;padding:16px}.ok{color:#4ade80}.bad{color:#f87171}</style>
 </head><body><h1>Engine tests</h1><div id="out"></div>
-<script src="engine.js"></script>
+<!-- always test the latest engine, never a cached copy -->
+<script>document.write('<script src="engine.js?' + Date.now() + '"><\/script>');</script>
 <script>
 const { Game, buildDeck, breakdown } = StreakOrBust;
 const out = document.getElementById('out');
@@ -123,24 +124,46 @@ test('closed players cannot be targeted; last active player must take it', () =>
   eq(g.s.players.map(p => p.total), [5, 3]);
 });
 
-test('rush: target takes 3 cards, set-aside lock resolves after', () => {
+test('a Chill flipped during a Hat Trick takes effect right away', () => {
   const g = game(['A', 'B'], [N(5), N(3), A('rush'), N(1), A('lock'), N(2)]);
   g.hit();
-  g.chooseTarget(1);  // B must rush: 1, lock(set aside), 2
-  eq(g.s.players[1].cards.map(c => c.value), [3, 1, 2]);
-  eq(g.s.awaiting.type, 'target'); // B now chooses lock target
+  g.chooseTarget(1);  // B must take 3: 1, then a Chill...
+  eq(g.s.players[1].cards.map(c => c.value), [3, 1], 'only 2 cards so far');
+  eq(g.s.awaiting.type, 'target', 'B chooses who gets chilled right away');
   eq(g.s.awaiting.p, 1);
   g.chooseTarget(0);
   eq(st(g, 0), 'locked');
+  eq(g.s.players[1].cards.map(c => c.value), [3, 1, 2], 'then the Hat Trick finishes');
   eq(g.s.awaiting, { type: 'decide', p: 1 });
 });
 
-test('rush stops on bust and discards set-aside actions', () => {
-  const g = game(['A', 'B'], [N(5), N(3), A('rush'), A('lock'), N(3), N(9)]);
+test('chilling yourself in the middle of a Hat Trick ends it', () => {
+  const g = game(['A', 'B'], [N(5), N(3), A('rush'), A('lock'), N(4), N(9)]);
+  g.hit();
+  g.chooseTarget(1);  // B takes 3: first card is a Chill
+  g.chooseTarget(1);  // B chills themselves: banks 3, done
+  eq(st(g, 1), 'locked');
+  eq(g.s.players[1].cards.map(c => c.value), [3]);
+  eq(g.s.deck[g.s.deck.length - 1].value, 4, 'the rest of the Hat Trick is never flipped');
+  eq(g.s.awaiting, { type: 'decide', p: 0 });
+});
+
+test('a Hat Trick inside a Hat Trick happens right away', () => {
+  const g = game(['A', 'B'], [N(5), N(3), A('rush'), A('rush'), N(6), N(7), N(8), N(9), N(10)]);
+  g.hit();
+  g.chooseTarget(1);  // B takes 3: first card is another Hat Trick
+  eq(g.s.awaiting.type, 'target');
+  g.chooseTarget(0);  // B gives it to A: A takes 6, 7, 8 now
+  eq(g.s.players[0].cards.map(c => c.value), [5, 6, 7, 8]);
+  eq(g.s.players[1].cards.map(c => c.value), [3, 9, 10], 'then B finishes their Hat Trick');
+});
+
+test('a Hat Trick stops on a bust', () => {
+  const g = game(['A', 'B'], [N(5), N(3), A('rush'), N(3), N(9)]);
   g.hit();
   g.chooseTarget(1);
   eq(st(g, 1), 'busted');
-  eq(g.s.deck[g.s.deck.length - 1].value, 9); // third card never drawn
+  eq(g.s.deck[g.s.deck.length - 1].value, 9, 'the rest is never flipped');
   eq(st(g, 0), 'active');
   eq(g.s.awaiting, { type: 'decide', p: 0 });
 });
@@ -211,19 +234,15 @@ test('next round rotates dealer and keeps deck going', () => {
   eq(g.s.awaiting.p, 1);
 });
 
-test('clean sweep mid-chain discards action cards still waiting to resolve', () => {
-  const fz = A('lock');
-  const g = game(['A', 'B'], [N(5), N(3), N(6), N(7), N(8), N(9), A('rush'), N(1), A('rush'), fz, N(2), N(4), N(10)]);
-  g.hit(); g.hit(); g.hit(); g.hit(); // A 6, B 7, A 8, B 9
-  g.hit();                            // A draws Rush
-  g.chooseTarget(1);                  // B flips: 1, rush (aside), lock (aside)
-  eq(g.s.awaiting.type, 'target');    // set-aside Rush resolves first
-  g.chooseTarget(1);                  // B flips 2, 4, 10 -> 7 numbers
+test('a Clean Sweep in the middle of a Hat Trick ends the round right away', () => {
+  const g = game(['A', 'B'], [N(5), N(3), N(6), N(7), N(8), N(9), N(10), N(11), N(2), N(12), A('rush'), N(1), N(4), N(0)]);
+  for (let k = 0; k < 8; k++) g.hit(); // A 6, B 7, A 8, B 9, A 10, B 11, A 2, B 12
+  g.hit();                              // A draws a Hat Trick
+  g.chooseTarget(1);                    // B flips 1, then 4: that's 7 different numbers
   eq(g.s.players[1].sweep, true);
   eq(g.s.phase, 'summary');
-  eq(g.s.discard.some(c => c.id === fz.id), true);
+  eq(g.s.deck[g.s.deck.length - 1].value, 0, 'the third card is never flipped');
   eq(g.s.tasks.length, 0);
-  eq(Object.keys(g.s.setAside).length, 0);
 });
 
 test('skip passes the turn once per round and resets next round', () => {
