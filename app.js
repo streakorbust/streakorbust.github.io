@@ -535,8 +535,8 @@
     $('#skipSub').textContent = sp && sp.skipUsed ? 'used' : lastIn ? 'last one in' : '1 per round';
   }
 
-  // Once anyone starts the round close to the target, a banner under the top bar shows a progress bar
-  // for the top two, filling live as points go up. Reaching the target lights up the star.
+  // Once anyone starts the round close to the target, a slim line under the top bar shows the top two:
+  // just the name and how many points to go, live as points go up.
   function paintRace(s) {
     const near = Math.max(10, Math.round(s.target * 0.2)); // 40 points in a game to 200
     const el = $('#raceBar');
@@ -548,23 +548,9 @@
     const past = top >= s.target;
     const tied = all.length > 1 && all[1].live === top;
     const shown = all.filter((x, k) => k < 2 && s.target - x.live <= near).sort((x, y) => x.i - y.i);
-    el.classList.toggle('past', past);
-    // Keep the same bars between renders so they grow smoothly.
-    const ids = shown.map((x) => x.i + x.name).join('|') + s.target;
-    if (el.dataset.ids !== ids) {
-      el.dataset.ids = ids;
-      el.innerHTML = shown.map((x) => `<div class="pb" style="--c:${pc(x.i)}"><div class="pb-txt"><b class="pb-who">${mode !== 'local' && x.i === mySeat ? 'You' : esc(x.name)}</b><span class="pb-say"></span></div><div class="pb-bar"><div class="pb-fill" style="width:0"></div></div><svg class="pb-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l3 6.3 6.8.9-5 4.8 1.3 6.8L12 17.6 5.9 21l1.3-6.8-5-4.8 6.8-.9z"/></svg></div>`).join('');
-      void el.offsetWidth;
-    }
-    shown.forEach((x, k) => {
-      const cell = el.children[k];
-      const say = !past ? `<b>${s.target - x.live}</b> to go` : x.live < top ? `<b>${top - x.live}</b> behind` : tied ? `<b>${x.live}</b> tied` : `<b>${x.live}</b> leads`;
-      const out = cell.querySelector('.pb-say');
-      if (cell.dataset.say !== say) { cell.dataset.say = say; out.innerHTML = say; }
-      cell.querySelector('.pb-fill').style.width = Math.max(0, Math.min(100, (x.live / s.target) * 100)) + '%';
-      cell.classList.toggle('hot', x.live < s.target && s.target - x.live <= 15);
-      cell.classList.toggle('full', x.live >= s.target);
-    });
+    const say = (x) => (!past ? `<b>${s.target - x.live}</b> to go` : x.live < top ? `<b>${top - x.live}</b> behind` : tied ? `<b>${x.live}</b> tied` : `<b>${x.live}</b> leads`);
+    const html = shown.map((x) => `<span class="rc" style="--c:${pc(x.i)}"><span class="rc-who">${mode !== 'local' && x.i === mySeat ? 'You' : esc(x.name)}</span><span class="rc-say">${say(x)}</span></span>`).join('');
+    if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
   }
 
   const bustCardHTML = (p, newId) => cardHTML(p.bust, p.bust.id === newId ? 'new' : '').replace(/<\/div>$/, '<div class="xmark">✕</div></div>');
