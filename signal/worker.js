@@ -16,8 +16,8 @@ const RELAY = new Set(['OFFER', 'ANSWER', 'CANDIDATE', 'LEAVE', 'EXPIRE']);
 const COUNTED = new Set(['local', 'online', 'test']); // 'test' is only for checking the counter: never shown
 // Spending guard for the relay (Cloudflare bills what it sends past 1,000 GB a month). Counting any
 // 31 days in a row covers every possible billing month. Needs the secret ANALYTICS_TOKEN.
-const STOP_BYTES = 1000; // TEST ONLY, normally 800e9 ; // relay switches off here, with room to spare
-const RESUME_BYTES = 500; // TEST ONLY, normally 600e9 ; // and back on by itself once the 31-day total falls to here
+const STOP_BYTES = 800e9; // relay switches off here, with room to spare
+const RESUME_BYTES = 600e9; // and back on by itself once the 31-day total falls to here
 const BLIND_MS = 30 * 60000; // can't read the usage for this long: off until we can
 const SILENT_MS = 15000; // no heartbeat for this long: that phone is gone
 
