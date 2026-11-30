@@ -449,7 +449,7 @@
   function statusTag(p) {
     if (p.status === 'sitout') return '<span class="tag-s sitout">SITTING OUT</span>';
     if (p.status === 'busted') return '<span class="tag-s bust">BUST</span>';
-    if (p.sweep) return '<span class="tag-s closed">SWEEP</span>';
+    if (p.sweep) return '';
     if (p.status === 'locked') return '<span class="tag-s locked">CHILLED</span>';
     if (p.status === 'stayed') return '<span class="tag-s closed">CLOSED</span>';
     if (p.skipUsed) return '<span class="tag-s skip">SKIPPED</span>';
@@ -462,14 +462,25 @@
     closed: '<rect x="13" y="22" width="22" height="17" rx="4" fill="currentColor" stroke="none"/><path d="M17 22v-5a7 7 0 0 1 14 0v5"/>',
     chilled: '<path d="M24 8v32M10.1 16l27.8 16M37.9 16 10.1 32M19.5 10.5 24 15l4.5-4.5M19.5 37.5 24 33l4.5 4.5M9.5 21.5l6-1.6-1.6-6M38.500 26.500l-6 1.600 1.600 6M38.500 21.500l-6-1.600 1.600-6M9.500 26.500l6 1.600-1.600 6"/>',
     bust: '<path d="M24 6l4.200 9.300 9.300-4.800-3 10 9.500 3.500-9.500 3.500 3 10-9.300-4.800L24 42l-4.200-9.300-9.300 4.800 3-10L4 24l9.500-3.500-3-10 9.300 4.800z" fill="currentColor" stroke="none"/>',
-    sweep: '<path d="M24 7l5.200 10.600 11.700 1.700-8.500 8.200 2 11.600L24 33.600l-10.400 5.500 2-11.600-8.500-8.200 11.700-1.700z" fill="currentColor" stroke="none"/>',
     sitout: '<path d="M18 14v20M30 14v20"/>',
+    skip: '<path d="M13 13l11 11-11 11M26 13l11 11-11 11"/>',
   };
+  // Online: a pop-up on every phone when someone closes, skips, busts, gets chilled, or sits out,
+  // in the same colors and icons as the seats. `who` is a seat number; verb forms are [theirs, yours].
+  function popStatus(kind, s, who, [theirs, yours], sub) {
+    const el = $('#pop');
+    el.className = 'st-' + kind;
+    el.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true">${ST_ICON[kind]}</svg><div class="ss-txt"><b>${esc(who === mySeat ? `You ${yours}` : `${s.players[who].name} ${theirs}`)}</b><span>${esc(sub)}</span></div>`;
+    void el.offsetWidth;
+    el.classList.add('show');
+  }
+  const ptsText = (n) => (n ? `+${n} point${n === 1 ? '' : 's'}` : '0 points');
+  let satOut = []; // online: who was already sitting out, so each sit-out pops up once
   function seatStatus(p, score) {
-    const kind = p.status === 'busted' ? 'bust' : p.sweep ? 'sweep' : p.status === 'locked' ? 'chilled' : p.status === 'stayed' ? 'closed' : p.status === 'sitout' ? 'sitout' : null;
+    const kind = p.sweep ? null : p.status === 'busted' ? 'bust' : p.status === 'locked' ? 'chilled' : p.status === 'stayed' ? 'closed' : p.status === 'sitout' ? 'sitout' : null;
     if (!kind) return null;
-    const word = { closed: 'Closed', chilled: 'Chilled', bust: 'Bust', sweep: 'Clean Sweep', sitout: 'Sitting out' }[kind];
-    const sub = kind === 'sitout' ? 'Score frozen' : score ? `+${score} point${score === 1 ? '' : 's'}` : '0 points';
+    const word = { closed: 'Closed', chilled: 'Chilled', bust: 'Bust', sitout: 'Sitting out' }[kind];
+    const sub = kind === 'sitout' ? 'Score frozen' : ptsText(score);
     return { kind, html: `<div class="seat-status"><svg viewBox="0 0 48 48" aria-hidden="true">${ST_ICON[kind]}</svg><div class="ss-txt"><b>${word}</b><span>${sub}</span></div></div>` };
   }
 
@@ -550,6 +561,16 @@
     seats.style.setProperty('--cols', best.cols);
     seats.style.setProperty('--cw', best.cw + 'px');
     seats.style.setProperty('--xw', xw + 'px');
+    // Finished seats show the whole hand above the status: shrink those cards just enough to fit.
+    document.querySelectorAll('#seats .seat.done').forEach((seat) => {
+      const body = seat.querySelector('.seat-body');
+      seat.classList.add('fitting');
+      for (let w = best.cw; w >= 14; w -= 2) {
+        seat.style.setProperty('--dw', w + 'px');
+        if (body.scrollHeight <= body.clientHeight + 1 && body.scrollWidth <= body.clientWidth + 1) break;
+      }
+      seat.classList.remove('fitting');
+    });
   }
 
   // only: player indexes to show (rail mode shows just the focused hand), or null for everyone.
@@ -795,6 +816,7 @@
   // ---------------- event playback ----------------
   async function play(ev) {
     const s = ev.snap;
+    satOut = satOut.filter((i) => s.players[i] && (s.players[i].out || s.players[i].status === 'sitout'));
     const name = (i) => esc(s.players[i].name);
     const nm = (i) => `<b style="color:${pc(i)}">${name(i)}</b>`;
     react(ev);
@@ -806,6 +828,12 @@
         render(s, focusP);
         banner(`Round ${ev.round}`, `${s.players[ev.dealer].name} deals`, '#1677c9');
         await sleep(750);
+        if (mode !== 'local') {
+          const out = s.players.map((pl, i) => i).filter((i) => s.players[i].status === 'sitout');
+          const fresh = out.filter((i) => !satOut.includes(i));
+          satOut = out;
+          for (const i of fresh) { popStatus('sitout', s, i, ['is sitting out', 'are sitting out'], 'Score frozen until they rejoin'); await sleep(1300); }
+        }
         break;
       }
       case 'reshuffle':
@@ -855,8 +883,9 @@
         render(s, ev.p, ev.card.id);
         const seat = $(`#seats .seat[data-i="${ev.p}"]`);
         if (seat) seat.classList.add('busting');
-        stamp('BUST!', 'bust', `Another ${ev.card.value}`, ev.p);
-        await sleep(850);
+        if (mode === 'local') stamp('BUST!', 'bust', `Another ${ev.card.value}`, ev.p);
+        else popStatus('bust', s, ev.p, ['busted', 'busted'], `Another ${ev.card.value} · ${ptsText(breakdown(s.players[ev.p]).score)}`);
+        await sleep(mode === 'local' ? 850 : 1200);
         break;
       }
       case 'saved':
@@ -895,10 +924,16 @@
         hideReveal(true);
         focusP = ev.t;
         render(s, ev.t);
-        stamp('CHILLED', 'lock', null, ev.t);
         flash('ice');
         sfx.chill();
         const pts = breakdown(s.players[ev.t]).score;
+        if (mode !== 'local') {
+          popStatus('chilled', s, ev.t, ev.t === ev.p ? ['took the Chill', 'took the Chill'] : ['got chilled', 'got chilled'],
+            ev.t === ev.p ? ptsText(pts) : `By ${ev.p === mySeat ? 'you' : s.players[ev.p].name} · ${ptsText(pts)}`);
+          await sleep(1300);
+          break;
+        }
+        stamp('CHILLED', 'lock', null, ev.t);
         toast(ev.auto && ev.t === ev.p
           ? `${nm(ev.t)} is the only one left and has to take it. Chilled with ${pts}`
           : ev.t === ev.p ? `${nm(ev.t)} chilled themselves with ${pts}` : `${nm(ev.p)} chilled ${nm(ev.t)}, who keeps ${pts}`, 2400);
@@ -935,9 +970,8 @@
         if (!ev.forced) sfx.bank();
         const pts = breakdown(s.players[ev.p]).score;
         if (mode !== 'local') {
-          // Online, everyone sees it clearly: a CLOSED stamp over that player's seat.
-          stamp('CLOSED', 'closed', ev.p === mySeat ? `You bank ${pts}` : `${s.players[ev.p].name} banks ${pts}`, ev.p);
-          await sleep(900);
+          popStatus('closed', s, ev.p, ['closed', 'closed'], ev.forced ? `Out of cards · ${ptsText(pts)}` : ptsText(pts));
+          await sleep(1000);
         } else {
           toast(ev.forced ? `Out of cards, so ${nm(ev.p)} closes` : `${nm(ev.p)} closes with <b>${pts}</b>`);
           await sleep(450);
@@ -947,8 +981,8 @@
       case 'skip':
         render(s, ev.p);
         if (mode !== 'local') {
-          stamp('SKIP', 'skip', ev.p === mySeat ? 'You pass this turn' : `${s.players[ev.p].name} passes this turn`, ev.p);
-          await sleep(800);
+          popStatus('skip', s, ev.p, ['skipped', 'skipped'], 'Still in the round');
+          await sleep(900);
         } else {
           toast(`${nm(ev.p)} skips this turn`);
           await sleep(400);
@@ -956,6 +990,11 @@
         break;
       case 'leave':
         render(s, focusP);
+        if (mode !== 'local') {
+          if (!satOut.includes(ev.p)) satOut.push(ev.p);
+          popStatus('sitout', s, ev.p, ['left', 'left'], 'Sitting out · score frozen');
+          await sleep(1000);
+        }
         await sleep(300);
         break;
       case 'roundEnd':
@@ -2856,6 +2895,7 @@
     window.__state = () => (game ? JSON.parse(JSON.stringify(game.s)) : null);
     window.__winCard = async () => URL.createObjectURL(await winCard(game.s));
     window.__sfx = sfx;
+    window.__pop = (kind, who, forms, sub) => popStatus(kind, game.s, who, forms, sub);
     window.__picker = (action) => { const s = game.s; showTarget({ p: 0, action, card: { kind: action }, options: s.players.map((_, i) => i) }); };
     window.__shuffle = () => {
       // Demo with a realistic size: every card that isn't on the table right now.
