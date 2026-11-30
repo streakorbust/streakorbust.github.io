@@ -456,6 +456,23 @@
     return '';
   }
 
+  // A finished player's whole seat shows how their round ended, in the same layout for every
+  // status: a big icon, a big word, and the points they end the round with.
+  const ST_ICON = {
+    closed: '<rect x="13" y="22" width="22" height="17" rx="4" fill="currentColor" stroke="none"/><path d="M17 22v-5a7 7 0 0 1 14 0v5"/>',
+    chilled: '<path d="M24 8v32M10.1 16l27.8 16M37.9 16 10.1 32M19.5 10.5 24 15l4.5-4.5M19.5 37.5 24 33l4.5 4.5M9.5 21.5l6-1.6-1.6-6M38.500 26.500l-6 1.600 1.600 6M38.500 21.500l-6-1.600 1.600-6M9.500 26.500l6 1.600-1.600 6"/>',
+    bust: '<path d="M24 6l4.200 9.300 9.300-4.800-3 10 9.500 3.500-9.500 3.500 3 10-9.300-4.800L24 42l-4.200-9.300-9.300 4.800 3-10L4 24l9.500-3.500-3-10 9.300 4.800z" fill="currentColor" stroke="none"/>',
+    sweep: '<path d="M24 7l5.200 10.600 11.700 1.700-8.500 8.200 2 11.600L24 33.600l-10.400 5.500 2-11.600-8.500-8.200 11.700-1.700z" fill="currentColor" stroke="none"/>',
+    sitout: '<path d="M18 14v20M30 14v20"/>',
+  };
+  function seatStatus(p, score) {
+    const kind = p.status === 'busted' ? 'bust' : p.sweep ? 'sweep' : p.status === 'locked' ? 'chilled' : p.status === 'stayed' ? 'closed' : p.status === 'sitout' ? 'sitout' : null;
+    if (!kind) return null;
+    const word = { closed: 'Closed', chilled: 'Chilled', bust: 'Bust', sweep: 'Clean Sweep', sitout: 'Sitting out' }[kind];
+    const sub = kind === 'sitout' ? 'Score frozen' : score ? `+${score} point${score === 1 ? '' : 's'}` : '0 points';
+    return { kind, html: `<div class="seat-status"><svg viewBox="0 0 48 48" aria-hidden="true">${ST_ICON[kind]}</svg><div class="ss-txt"><b>${word}</b><span>${sub}</span></div></div>` };
+  }
+
   function render(s, focus, newId) {
     $('#roundLbl').textContent = `Round ${s.round}`;
     $('#targetLbl').textContent = `to ${s.target}`;
@@ -548,6 +565,8 @@
       const online = mode !== 'local';
       if (online && i === mySeat) cls.push('me');
       if (p.status !== 'active') cls.push('out', p.status);
+      const st = seatStatus(p, b.score);
+      if (st) cls.push('done', 'st-' + st.kind);
       let row = nums.map((c) => cardHTML(c, c.id === newId ? 'new' : '')).join('');
       let used = nums.length;
       if (p.bust) { row += bustCardHTML(p, newId); used++; }
@@ -555,7 +574,7 @@
       const extras = p.cards.filter((c) => c.kind !== 'num');
       extras.push(...p.shields);
       const extrasHTML = extras.map((c) => cardHTML(c, c.id === newId ? 'new' : '')).join('');
-      const tag = (i === turnP ? `<span class="tag-s turn">${isMine(i) ? 'YOUR TURN' : 'TURN'}</span>` : statusTag(p))
+      const tag = (i === turnP ? `<span class="tag-s turn">${isMine(i) ? 'YOUR TURN' : 'TURN'}</span>` : st ? '' : statusTag(p))
         + (online && i === mySeat ? '<span class="tag-s you">You</span>' : '')
         + (online && presence[i] === false && p.status !== 'sitout'
           ? (awayMs(i) != null && awayMs(i) < BOT_AFTER_MS ? '<span class="tag-s away">Away</span>' : '<span class="tag-s bot">BOT</span>') : '')
@@ -566,8 +585,9 @@
           <div class="seat-score"><span class="seat-rd">+${b.score} <small>this round</small></span><span class="seat-tot">${p.total}</span></div>
         </div>
         <div class="seat-body">
-          <div class="seat-cards">${row}${p.status === 'stayed' && !p.sweep ? `<div class="bank-badge"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><rect x="4.5" y="11" width="15" height="10" rx="2.5" fill="#fff"/></svg>Closed · +${b.score}</div>` : ''}</div>
+          <div class="seat-cards">${row}</div>
           <div class="seat-extras">${extrasHTML || '<span class="xhint">Bonus &amp; action cards</span>'}</div>
+          ${st ? st.html : ''}
         </div>
       </div>`;
     }).join('');

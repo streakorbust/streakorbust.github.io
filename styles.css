@@ -897,18 +897,46 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #modal.results.final.tighter .achchip { padding: 2px 7px; font-size: 11px; }
 #modal.results.final.tightest .achflow { display: none; }
 
-/* ---------- closed players ---------- */
-/* A closed seat turns soft green, its cards fade back, and a badge shows what they banked. */
-.seat.stayed { border-color: rgba(34, 168, 92, .6); background: linear-gradient(180deg, #e7f7ed, #fff 70%); }
-.seat.stayed .seat-cards .card { opacity: .45; filter: saturate(.6); }
-.seat-cards { position: relative; }
-.bank-badge { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; display: inline-flex; align-items: center; gap: 6px;
-  padding: 7px 15px; border-radius: 999px; background: var(--good); color: #fff; font-weight: 800; font-size: 15px; letter-spacing: .01em; white-space: nowrap;
-  box-shadow: 0 6px 18px rgba(34, 168, 92, .35); animation: bankIn .35s cubic-bezier(.2, .9, .3, 1.3); }
-@keyframes bankIn { from { transform: translate(-50%, -50%) scale(.6); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
 /* Online stamps when someone closes or skips. */
 #stamp.closed { background: var(--good); }
 #stamp.skip { background: #7d8da0; }
-/* Closed seats stay bright (only their cards fade), so the green badge stands out. */
-#seats.hasturn .seat.stayed:not(.turn) { opacity: 1; filter: none; }
-.bank-badge { width: max-content; }
+
+/* ---------- how a player's round ended ---------- */
+/* The whole seat fills with one rich color (fades in behind the hand), the cards become ghosts,
+   and the icon, word, and points sit in the middle. Same look for every status. */
+.seat::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; background: var(--sg, none); opacity: 0; transition: opacity .4s ease; pointer-events: none; z-index: 0; }
+.seat.done::after { opacity: 1; }
+.seat-head, .seat-body { position: relative; z-index: 1; }
+.seat.st-closed { --sg: radial-gradient(120% 130% at 15% 0%, #2cc583, #12875a 70%); }
+.seat.st-chilled { --sg: radial-gradient(120% 130% at 15% 0%, #67a8f7, #2b56c6 70%); }
+.seat.st-bust { --sg: radial-gradient(120% 130% at 15% 0%, #f2606d, #b4203b 70%); }
+.seat.st-sweep { --sg: radial-gradient(120% 130% at 15% 0%, #9a7bf5, #5136c4 70%); }
+.seat.st-sitout { --sg: radial-gradient(120% 130% at 15% 0%, #90a2b5, #56687b 70%); }
+.seat.done { border-color: transparent; }
+#seats.hasturn .seat.done:not(.turn) { opacity: 1; filter: none; }
+.seat.done::before { background: rgba(255, 255, 255, .65); z-index: 1; }
+.seat.done .seat-name { color: #fff; }
+.seat.done .seat-rd { visibility: hidden; }
+.seat.done .seat-tot { background: rgba(255, 255, 255, .92); }
+.seat-cards > *, .seat-extras > * { transition: opacity .4s ease; }
+.seat.done .seat-cards > *, .seat.done .seat-extras > * { opacity: .2; }
+.seat.done .seat-cards .card { filter: none; }
+.seat.done .seat-cards .slot { opacity: .1; }
+.seat.done .xhint { opacity: 0; }
+.seat-status { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 14px; color: #fff; pointer-events: none; animation: statusIn .35s cubic-bezier(.2, .9, .3, 1.2); }
+.seat-status svg { flex: none; width: 60px; height: 60px; padding: 11px; border-radius: 50%; background: rgba(255, 255, 255, .2); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .4), 0 8px 22px rgba(0, 0, 0, .18);
+  fill: none; stroke: currentColor; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; box-sizing: border-box; }
+.ss-txt { display: flex; flex-direction: column; gap: 1px; text-shadow: 0 2px 10px rgba(0, 0, 0, .28); }
+.ss-txt b { font-size: 25px; font-weight: 900; letter-spacing: .05em; text-transform: uppercase; line-height: 1.05; white-space: nowrap; }
+.ss-txt span { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@keyframes statusIn { from { transform: scale(.85); opacity: 0; } }
+/* Let the bust pop play out before the red fills in. */
+.seat.busting::after, .seat.busting .seat-status { opacity: 0; animation: none; }
+.seat.busting .seat-cards > *, .seat.busting .seat-extras > * { opacity: 1; }
+.seat.busting .seat-name { color: var(--pc); }
+/* Four players: narrow seats, so the icon sits on top. */
+#seats.four .seat-status { flex-direction: column; gap: 8px; text-align: center; }
+#seats.four .seat-status svg { width: 52px; height: 52px; }
+#seats.four .ss-txt b { font-size: 19px; }
+#seats.four .ss-txt span { font-size: 16px; }
+#seats.four .st-sweep .ss-txt b, #seats.four .st-sitout .ss-txt b { font-size: 15px; letter-spacing: .02em; }
