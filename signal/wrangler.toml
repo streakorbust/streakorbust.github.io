@@ -9,6 +9,10 @@ routes = [
   { pattern = "signal.streakorbust.com", custom_domain = true }
 ]
 
+# The Cloudflare account to read relay usage from (an ID, not a secret).
+[vars]
+ACCOUNT_ID = "2968a3aff154ae1f45e520666d5fada4"
+
 # Relay spending guard: checks the relay's usage every minute (worker.js, relayCheck).
 [triggers]
 crons = ["* * * * *"]

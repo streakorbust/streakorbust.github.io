@@ -111,15 +111,7 @@ export class Rooms {
     const st = this.state.storage;
     const r = (await st.get('relay')) || { since: Date.now() };
     try {
-      let acct = await st.get('account');
-      if (!acct) {
-        const d = await (await fetch('https://api.cloudflare.com/client/v4/accounts', { headers: { Authorization: `Bearer ${this.token()}` } })).json();
-        acct = d.result && d.result[0] && d.result[0].id;
-        // A read-only analytics token usually can't list accounts, but it can see the one it's for.
-        if (!acct) acct = (await this.graphql('{ viewer { accounts { accountTag } } }')).accountTag;
-        if (!acct) throw new Error(`no account for this token: ${JSON.stringify(d.errors || []).slice(0, 150)}`);
-        await st.put('account', acct);
-      }
+      const acct = this.env.ACCOUNT_ID;
       const day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
       // The last few days each time (the first time, the whole window), kept per day here.
       const back = r.okAt ? Math.min(30, Math.ceil((Date.now() - r.okAt) / 864e5) + 1) : 30;
