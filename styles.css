@@ -918,6 +918,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
    --sh is the strip's height. The hand and its bonus cards share the space above it. */
 .seat { --sh: 46px; }
 .seat.done:not(.busting) .seat-body { flex-flow: row wrap; justify-content: center; align-content: center; gap: 6px; padding-bottom: calc(var(--sh) + 6px); }
+.seat.done:not(.busting) .seat-body { margin-left: -4px; }
 .seat.done.fitting .seat-body { align-content: flex-start; }
 .seat.done:not(.busting) .seat-cards, .seat.done:not(.busting) .seat-extras { display: contents; }
 .seat.done:not(.busting) .slot, .seat.done:not(.busting) .xhint { display: none; }
@@ -925,7 +926,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 /* Nobody's cards to show (they sat out before the deal): faint empty spots instead. */
 .seat.done.nocards:not(.busting) .slot { display: block; opacity: .16; }
 .seat.done .seat-cards .card { filter: none; }
-.seat-status { position: absolute; left: 50%; bottom: 0; width: 230px; max-width: 100%; height: var(--sh); margin-left: -115px; display: flex; align-items: center; justify-content: flex-start; gap: 12px; color: #fff; pointer-events: none; animation: statusIn .35s cubic-bezier(.2, .9, .3, 1.2); }
+.seat-status { position: absolute; left: 0; right: 0; bottom: 0; height: var(--sh); display: flex; align-items: center; justify-content: center; gap: 12px; color: #fff; pointer-events: none; animation: statusIn .35s cubic-bezier(.2, .9, .3, 1.2); }
 .seat-status svg { flex: none; width: 46px; height: 46px; padding: 9px; border-radius: 50%; background: rgba(255, 255, 255, .2); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .4), 0 6px 16px rgba(0, 0, 0, .16);
   fill: none; stroke: currentColor; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; box-sizing: border-box; }
 .ss-txt { display: flex; flex-direction: column; gap: 1px; text-shadow: 0 2px 10px rgba(0, 0, 0, .28); }
@@ -942,7 +943,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #seats.four .seat.done:not(.busting) .seat-score { flex: none; }
 #seats.four .seat.done:not(.busting) .seat-rd { display: none; }
 #seats.four .seat { --sh: 38px; }
-#seats.four .seat-status { gap: 8px; width: 132px; margin-left: -66px; }
+#seats.four .seat-status { gap: 8px; }
 #seats.four .seat-status svg { width: 36px; height: 36px; padding: 7px; }
 #seats.four .ss-txt b { font-size: 16px; letter-spacing: .03em; }
 #seats.four .ss-txt span { font-size: 14px; }
@@ -950,7 +951,6 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 /* Short seats (3 players on a small phone): a slimmer status line leaves more room for the cards. */
 @media (max-height: 740px) {
   #seats:not(.four) .seat { --sh: 38px; }
-  #seats:not(.four) .seat-status { width: 196px; margin-left: -98px; }
   #seats:not(.four) .seat-status svg { width: 38px; height: 38px; padding: 7px; }
   #seats:not(.four) .ss-txt b { font-size: 18px; }
   #seats:not(.four) .ss-txt span { font-size: 14px; }
@@ -974,7 +974,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   100% { transform: translate(-50%, -62%) scale(.97); opacity: 0; }
 }
 @media (max-width: 345px) {
-  #seats.four .seat-status { width: 112px; margin-left: -56px; gap: 6px; }
+  #seats.four .seat-status { gap: 6px; }
   #seats.four .seat-status svg { width: 28px; height: 28px; padding: 5px; }
   #seats.four .ss-txt b { font-size: 13.5px; }
   #seats.four .ss-txt span { font-size: 12.5px; }
@@ -984,7 +984,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
    cards keep the full height. */
 @media (min-width: 560px) and (max-height: 700px) {
   #seats:not(.four) .seat.done:not(.busting) .seat-body { padding: 0 0 0 212px; justify-content: flex-start; }
-  #seats:not(.four) .seat-status { left: 4px; margin-left: 0; width: 196px; height: 100%; }
+  #seats:not(.four) .seat-status { left: 8px; right: auto; width: 196px; height: 100%; justify-content: flex-start; }
 }
 @media (min-width: 560px) and (max-height: 460px) {
   #seats:not(.four) .seat-status svg { width: 28px; height: 28px; padding: 5px; }
