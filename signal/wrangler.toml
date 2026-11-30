@@ -24,3 +24,7 @@ class_name = "Rooms"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Rooms"]
+
+# Weekly stats email (worker.js, weeklyEmail). Only to verified addresses.
+[[send_email]]
+name = "EMAIL"
