@@ -60,6 +60,7 @@
   // Relay (TURN) servers from our own /turn endpoint, so friends on strict networks can still
   // connect. If that isn't available, PeerJS's built-in defaults are used.
   let iceCache = null;
+  let relayPaused = false; // the relay is switched off for now (see functions/turn.js)
   async function peerOptions() {
     if (iceCache && Date.now() - iceCache.t < 6 * 3600e3) return iceCache.opts;
     try {
@@ -69,6 +70,7 @@
       const r = await fetch(local ? 'https://streakorbust.com/turn' : '/turn', { cache: 'no-store', signal: ctl.signal });
       clearTimeout(timer);
       const d = await r.json();
+      relayPaused = d.note === 'paused';
       if (d.iceServers && d.iceServers.length) {
         const opts = Object.assign({}, SIGNAL, { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }].concat(d.iceServers) } });
         iceCache = { opts, t: Date.now() };
@@ -219,6 +221,7 @@
     load, host, join, rejoin, leave, wake, broadcast, sendTo, send, kick, cleanCode,
     on(type, fn) { handlers[type] = fn; },
     get role() { return role; },
+    get relayPaused() { return relayPaused; },
     get code() { return code; },
     get connected() { return role === 'host' ? !!(peer && peer.open) : !!hostConn; },
   };

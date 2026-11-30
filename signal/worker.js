@@ -14,6 +14,11 @@ const ALLOWED = [/^https:\/\/(www\.)?streakorbust\.com$/, /^https:\/\/([a-z0-9-]
 const ID_OK = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const RELAY = new Set(['OFFER', 'ANSWER', 'CANDIDATE', 'LEAVE', 'EXPIRE']);
 const COUNTED = new Set(['local', 'online', 'test']); // 'test' is only for checking the counter: never shown
+// Spending guard for the relay (Cloudflare bills what it sends past 1,000 GB a month). Counting any
+// 31 days in a row covers every possible billing month. Needs the secret ANALYTICS_TOKEN.
+const STOP_BYTES = 800e9; // relay switches off here, with room to spare
+const RESUME_BYTES = 600e9; // and back on by itself once the 31-day total falls to here
+const BLIND_MS = 30 * 60000; // can't read the usage for this long: off until we can
 const SILENT_MS = 15000; // no heartbeat for this long: that phone is gone
 
 const shardOf = (id) => {
@@ -23,6 +28,11 @@ const shardOf = (id) => {
 const randomId = () => `streakorbust-x-${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
 
 export default {
+  // Every minute: read the relay's usage and switch it off in time (see wrangler.toml).
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(env.ROOMS.get(env.ROOMS.idFromName('stats')).fetch(new Request('https://stats/relay-check')));
+  },
+
   async fetch(request, env) {
     const url = new URL(request.url);
     const origin = request.headers.get('Origin') || '';
@@ -49,6 +59,10 @@ export default {
       await env.ROOMS.get(env.ROOMS.idFromName('stats')).fetch(new Request(`https://stats/count?kind=${kind}`));
       return new Response('ok', { headers: cors });
     }
+    if (url.pathname === '/relay') { // may the game hand out relay passes right now?
+      const r = await env.ROOMS.get(env.ROOMS.idFromName('stats')).fetch(new Request('https://stats/relay'));
+      return new Response(r.body, { headers: { ...cors, 'Content-Type': 'application/json' } });
+    }
     if (url.pathname === '/stats') return env.ROOMS.get(env.ROOMS.idFromName('stats')).fetch(new Request('https://stats/stats'));
 
     return new Response('Streak or Bust connection server is running.', { headers: { ...cors, 'Content-Type': 'text/plain' } });
@@ -56,8 +70,9 @@ export default {
 };
 
 export class Rooms {
-  constructor(state) {
+  constructor(state, env) {
     this.state = state;
+    this.env = env;
     // Answer heartbeats without waking the room (and remember when each phone last sent one).
     state.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"type":"HEARTBEAT"}', '{"type":"HEARTBEAT"}'));
   }
@@ -68,8 +83,73 @@ export class Rooms {
     return Math.max(att.at || 0, beat ? beat.getTime() : 0, att.seen || 0);
   }
 
+  relayState(r) {
+    if (!this.env.ANALYTICS_TOKEN) return { allow: true, guarded: false };
+    const blind = Date.now() - ((r && (r.okAt || r.since)) || Date.now()) > BLIND_MS;
+    const stopped = !!(r && r.stopped);
+    return { allow: !stopped && !blind, guarded: true, read: !!(r && r.okAt), reason: stopped ? 'limit' : blind ? 'unreadable' : '', gb: Math.round(((r && r.total) || 0) / 1e8) / 10 };
+  }
+
+  async graphql(query) {
+    const res = await fetch('https://api.cloudflare.com/client/v4/graphql', { method: 'POST', headers: { Authorization: `Bearer ${this.env.ANALYTICS_TOKEN}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ query }) });
+    const d = await res.json();
+    const acct = d.data && d.data.viewer && d.data.viewer.accounts && d.data.viewer.accounts[0];
+    if (!res.ok || (d.errors && d.errors.length) || !acct) throw new Error(`usage ${res.status}: ${JSON.stringify(d.errors || 'no account').slice(0, 200)}`);
+    return acct;
+  }
+
+  async relayCheck() {
+    if (!this.env.ANALYTICS_TOKEN) return;
+    const st = this.state.storage;
+    const r = (await st.get('relay')) || { since: Date.now() };
+    try {
+      let acct = await st.get('account');
+      if (!acct) {
+        const d = await (await fetch('https://api.cloudflare.com/client/v4/accounts', { headers: { Authorization: `Bearer ${this.env.ANALYTICS_TOKEN}` } })).json();
+        acct = d.result && d.result[0] && d.result[0].id;
+        if (!acct) throw new Error(`no account for this token: ${JSON.stringify(d.errors || []).slice(0, 150)}`);
+        await st.put('account', acct);
+      }
+      const day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+      // The last few days each time (the first time, the whole window), kept per day here.
+      const back = r.okAt ? Math.min(30, Math.ceil((Date.now() - r.okAt) / 864e5) + 1) : 30;
+      const q = [];
+      for (let n = 0; n <= back; n++) q.push(`d${n}: callsTurnUsageAdaptiveGroups(limit: 1, filter: {date_geq: "${day(n)}", date_leq: "${day(n)}"}) { sum { egressBytes } }`);
+      const a = await this.graphql(`{ viewer { accounts(filter: {accountTag: "${acct}"}) { ${q.join(' ')} } } }`);
+      const put = {};
+      for (let n = 0; n <= back; n++) put[`egress:${day(n)}`] = (a[`d${n}`] && a[`d${n}`][0] && a[`d${n}`][0].sum.egressBytes) || 0;
+      await st.put(put);
+      let total = 0;
+      for (const [key, v] of await st.list({ prefix: 'egress:' })) {
+        if (key >= `egress:${day(31)}`) total += v; else await st.delete(key);
+      }
+      r.total = total;
+      r.okAt = Date.now();
+      r.stopped = total >= STOP_BYTES || (!!r.stopped && total > RESUME_BYTES);
+      r.error = '';
+      await st.put('relay', r);
+      if (r.stopped) {
+        // Cut off anyone still using the relay: hand their pass names to /turn, which cancels them.
+        const u = await this.graphql(`{ viewer { accounts(filter: {accountTag: "${acct}"}) { u: callsTurnUsageAdaptiveGroups(limit: 200, orderBy: [sum_egressBytes_DESC], filter: {datetime_geq: "${new Date(Date.now() - 600000).toISOString().slice(0, 19)}Z"}) { dimensions { username } } } } }`);
+        const names = [...new Set(u.u.map((x) => x.dimensions.username).filter(Boolean))];
+        for (let i = 0; i < names.length; i += 40) {
+          const x = await fetch('https://streakorbust.com/turn', { method: 'POST', body: JSON.stringify({ revoke: names.slice(i, i + 40) }) });
+          console.log('relay guard: cut off', x.status, await x.text());
+        }
+      }
+    } catch (e) {
+      r.error = String(e.message || e).slice(0, 300);
+      await st.put('relay', r);
+      console.log('relay guard:', r.error);
+    }
+    // While it's off, /turn answers 503: that's what sets off Cloudflare's email.
+    if (!this.relayState(r).allow) await fetch('https://streakorbust.com/turn').catch(() => {});
+  }
+
   // The one "stats" object keeps a number per day and kind of game. No names, scores, or addresses.
   async stats(url) {
+    if (url.pathname === '/relay') return Response.json(this.relayState(await this.state.storage.get('relay')));
+    if (url.pathname === '/relay-check') { await this.relayCheck(); return new Response('ok'); }
     if (url.pathname === '/count') {
       const key = `${new Date().toISOString().slice(0, 10)}:${url.searchParams.get('kind')}`;
       await this.state.storage.put(key, ((await this.state.storage.get(key)) || 0) + 1);
@@ -80,15 +160,18 @@ export class Rooms {
     let online = 0;
     for (const [key, n] of await this.state.storage.list()) {
       const [day, kind] = key.split(':');
-      if (kind === 'test') continue;
+      if (kind !== 'local' && kind !== 'online') continue; // test games and the relay's numbers
       days[day] = days[day] || { local: 0, online: 0 };
       days[day][kind] += n;
       if (kind === 'local') local += n; else online += n;
     }
     const rows = Object.keys(days).sort().reverse().slice(0, 60).map((d) => `<tr><td>${d}</td><td>${days[d].local}</td><td>${days[d].online}</td><td><b>${days[d].local + days[d].online}</b></td></tr>`).join('');
+    const rel = this.relayState(await this.state.storage.get('relay'));
+    const relay = !rel.guarded ? 'on (spending guard not set up)'
+      : `${rel.allow ? 'on' : rel.reason === 'limit' ? 'OFF, limit reached' : 'OFF, usage unreadable'}. ${rel.gb} GB sent in the last 31 days. Switches off at ${STOP_BYTES / 1e9} GB; free up to 1,000 GB.`;
     const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Finished games</title>
 <style>body{font:16px system-ui,sans-serif;background:#eef8fd;color:#0f2a44;max-width:560px;margin:0 auto;padding:28px 20px}h1{font-size:24px;margin:0 0 4px}.big{font-size:52px;font-weight:800;line-height:1.1}p{color:#5b7085;margin:4px 0 18px}table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden}td,th{padding:10px 12px;text-align:right;border-bottom:1px solid #e6eef5}td:first-child,th:first-child{text-align:left}</style>
-<h1>Streak or Bust</h1><div class="big">${local + online}</div><p>finished games: ${local} on one phone, ${online} online</p>
+<h1>Streak or Bust</h1><div class="big">${local + online}</div><p>finished games: ${local} on one phone, ${online} online</p><p>Relay: ${relay}</p>
 <table><tr><th>Day (UTC)</th><th>One phone</th><th>Online</th><th>Total</th></tr>${rows || '<tr><td colspan="4">No games counted yet</td></tr>'}</table></html>`;
     return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
   }

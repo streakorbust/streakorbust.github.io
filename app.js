@@ -2421,7 +2421,8 @@
   }
   const netError = (e) => (e && e.message === 'no-room' ? null
     : e && e.message === 'offline' ? 'You look offline. Online games need an internet connection.'
-      : 'Couldn\'t reach the room. Check your connection and try again.');
+      : Net.relayPaused ? 'Couldn\'t reach the room. Try different Wi-Fi or cellular data.'
+        : 'Couldn\'t reach the room. Check your connection and try again.');
   function setNetBusy(on, label) {
     ['#btnCreate', '#btnJoin', '#btnRejoin'].forEach((q) => { $(q).disabled = on; });
     $('#btnCreate').textContent = on && label ? label : 'Create a room';
@@ -2538,8 +2539,9 @@
     if (!code) { el.classList.add('hidden'); el.innerHTML = ''; return; }
     const paint = () => {
       const p = pinged();
+      const tip = Net.relayPaused && Date.now() - started > 10000 ? ' If it doesn\'t connect, try different Wi-Fi or cellular data.' : '';
       el.innerHTML = `<span>Looking for room <b>${esc(code)}</b>… <b class="clk">${clock(Date.now() - started)}</b></span>`
-        + `<small>${p ? "The host's phone got a notification to open the game." : 'If the host switched apps, ask them to open the game again.'}</small>`
+        + `<small>${p ? "The host's phone got a notification to open the game." : 'If the host switched apps, ask them to open the game again.'}${tip}</small>`
         + '<button class="btn link" id="joinCancel" type="button">Cancel</button>';
       $('#joinCancel').onclick = () => { ++netEpoch; Net.leave(); mode = 'local'; setNetBusy(false); joinStatus(null); };
     };

@@ -9,6 +9,10 @@ routes = [
   { pattern = "signal.streakorbust.com", custom_domain = true }
 ]
 
+# Relay spending guard: checks the relay's usage every minute (worker.js, relayCheck).
+[triggers]
+crons = ["* * * * *"]
+
 [[durable_objects.bindings]]
 name = "ROOMS"
 class_name = "Rooms"
