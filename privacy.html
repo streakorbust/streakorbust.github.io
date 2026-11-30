@@ -16,18 +16,32 @@
 <body>
 <main>
   <h1>Privacy Policy</h1>
-  <p class="muted">Streak or Bust · Last updated November 19, 2026</p>
+  <p class="muted">Streak or Bust · Last updated November 30, 2026</p>
 
   <p>Streak or Bust is a card game. It has no accounts, no sign-in, no ads, and no tracking cookies. This page explains the little bit of information the game handles.</p>
 
   <h2>What stays on your device</h2>
-  <p>The names you type, your saved game, your last game's scores, and your settings are stored on your own device (in the browser or app storage). They are never sent to us. You can remove them at any time by clearing the site's data or deleting the app.</p>
+  <p>The names you type, your saved game, your last game's scores, and your settings are stored on your own device (in the browser or app storage). Playing on one phone keeps all of it there. You can remove it at any time by clearing the site's data or deleting the app.</p>
 
   <h2>Visitor counts</h2>
   <p>We use Cloudflare Web Analytics to count visits to the site, like how many people visited, which pages they opened, their country, and what kind of device and browser they used. It doesn't use cookies, doesn't follow you to other sites, and doesn't collect personal information such as your name or the names you type into the game.</p>
 
   <h2>Playing online</h2>
-  <p>When you play online, the game connects your device directly to your friends' devices. Your player name and your moves are sent to the other players in your room. To set up that connection, the game uses the free PeerJS connection service (peerjs.com), which briefly sees your device's network address and the room code. The game itself does not store any of this, and nothing is kept after the room ends.</p>
+  <p>When you play online, your player name and your moves are sent to the other players in your room. There are three pieces that help your phones reach each other:</p>
+  <ul>
+    <li><b>Our connection server</b> (on Cloudflare) introduces the phones in a room. To do that, it handles the room code and the network addresses of the phones. It doesn't see your moves, and we don't save any of this after the phones disconnect.</li>
+    <li><b>A relay</b> (also on Cloudflare) passes the game along when a network blocks phones from connecting directly. What it passes along is encrypted.</li>
+    <li><b>Public helpers:</b> the game loads its connection code from unpkg.com and may use Google's public service for finding your phone's network address. Like any website you visit, they see your network address.</li>
+  </ul>
+
+  <h2>Join notifications</h2>
+  <p>If a host turns on "Notify me when friends join," we store that phone's notification address along with the room code for up to 12 hours, and remove it sooner if the host ends the room. When a friend can't reach the room, we store the name they typed for up to 10 minutes so the notification can say who it is. The notification is delivered by your phone's own notification service, such as Apple's or Google's. If you never turn this on, we don't store a notification address for your phone.</p>
+
+  <h2>Finished games</h2>
+  <p>When a game ends, we add one to a daily count of finished games, marked only as one phone or online. We don't record names, scores, network addresses, or anything else about who played. Games finished without an internet connection aren't counted.</p>
+
+  <h2>Sharing your win</h2>
+  <p>The picture is made on your phone. It includes the players' names and scores, and it's only sent where you choose to share it.</p>
 
   <h2>Children</h2>
   <p>The game does not knowingly collect personal information from anyone, including children.</p>

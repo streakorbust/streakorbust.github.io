@@ -13,6 +13,7 @@
 const ALLOWED = [/^https:\/\/(www\.)?streakorbust\.com$/, /^https:\/\/([a-z0-9-]+\.)?streakorbust\.pages\.dev$/, /^capacitor:\/\/localhost$/, /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 const ID_OK = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const RELAY = new Set(['OFFER', 'ANSWER', 'CANDIDATE', 'LEAVE', 'EXPIRE']);
+const COUNTED = new Set(['local', 'online', 'test']); // 'test' is only for checking the counter: never shown
 const SILENT_MS = 15000; // no heartbeat for this long: that phone is gone
 
 const shardOf = (id) => {
@@ -41,6 +42,15 @@ export default {
       return room.fetch(request);
     }
 
+    // Anonymous count of finished games (see /stats): a POST whose body is just "local" or "online".
+    if (url.pathname === '/count') {
+      const kind = request.method === 'POST' && origin ? (await request.text()).slice(0, 10) : '';
+      if (!COUNTED.has(kind)) return new Response('Bad request', { status: 400, headers: cors });
+      await env.ROOMS.get(env.ROOMS.idFromName('stats')).fetch(new Request(`https://stats/count?kind=${kind}`));
+      return new Response('ok', { headers: cors });
+    }
+    if (url.pathname === '/stats') return env.ROOMS.get(env.ROOMS.idFromName('stats')).fetch(new Request('https://stats/stats'));
+
     return new Response('Streak or Bust connection server is running.', { headers: { ...cors, 'Content-Type': 'text/plain' } });
   },
 };
@@ -58,8 +68,34 @@ export class Rooms {
     return Math.max(att.at || 0, beat ? beat.getTime() : 0, att.seen || 0);
   }
 
+  // The one "stats" object keeps a number per day and kind of game. No names, scores, or addresses.
+  async stats(url) {
+    if (url.pathname === '/count') {
+      const key = `${new Date().toISOString().slice(0, 10)}:${url.searchParams.get('kind')}`;
+      await this.state.storage.put(key, ((await this.state.storage.get(key)) || 0) + 1);
+      return new Response('ok');
+    }
+    const days = {};
+    let local = 0;
+    let online = 0;
+    for (const [key, n] of await this.state.storage.list()) {
+      const [day, kind] = key.split(':');
+      if (kind === 'test') continue;
+      days[day] = days[day] || { local: 0, online: 0 };
+      days[day][kind] += n;
+      if (kind === 'local') local += n; else online += n;
+    }
+    const rows = Object.keys(days).sort().reverse().slice(0, 60).map((d) => `<tr><td>${d}</td><td>${days[d].local}</td><td>${days[d].online}</td><td><b>${days[d].local + days[d].online}</b></td></tr>`).join('');
+    const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Finished games</title>
+<style>body{font:16px system-ui,sans-serif;background:#eef8fd;color:#0f2a44;max-width:560px;margin:0 auto;padding:28px 20px}h1{font-size:24px;margin:0 0 4px}.big{font-size:52px;font-weight:800;line-height:1.1}p{color:#5b7085;margin:4px 0 18px}table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden}td,th{padding:10px 12px;text-align:right;border-bottom:1px solid #e6eef5}td:first-child,th:first-child{text-align:left}</style>
+<h1>Streak or Bust</h1><div class="big">${local + online}</div><p>finished games: ${local} on one phone, ${online} online</p>
+<table><tr><th>Day (UTC)</th><th>One phone</th><th>Online</th><th>Total</th></tr>${rows || '<tr><td colspan="4">No games counted yet</td></tr>'}</table></html>`;
+    return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+  }
+
   async fetch(request) {
     const url = new URL(request.url);
+    if (url.hostname === 'stats') return this.stats(url);
     const id = url.searchParams.get('id');
     const token = url.searchParams.get('token');
     const pair = new WebSocketPair();

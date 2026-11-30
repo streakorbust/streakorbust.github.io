@@ -510,6 +510,8 @@
         <div class="bar"><i style="width:${Math.min(100, (p.total / s.target) * 100)}%"></i></div></button>`;
     }).join('');
 
+    paintRace(s);
+
     // 2-3 players: everyone's hand on one screen. More: score rail plus the focused hand.
     const railMode = s.players.length > SEAT_MAX;
     $('#table').classList.toggle('railmode', railMode);
@@ -531,6 +533,27 @@
     const sp = cur != null ? s.players[cur] : null;
     const lastIn = sp && sp.status === 'active' && s.players.filter((p) => p.status === 'active').length <= 1;
     $('#skipSub').textContent = sp && sp.skipUsed ? 'used' : lastIn ? 'last one in' : '1 per round';
+  }
+
+  // A slim banner under the top bar once anyone starts the round close to the target.
+  function paintRace(s) {
+    const near = Math.max(10, Math.round(s.target * 0.2)); // 40 points in a game to 200
+    const close = s.players.map((p, i) => ({ i, name: p.name, need: s.target - p.total })).filter((x) => x.need <= near).sort((a, b) => a.need - b.need);
+    const show = s.phase === 'play' && close.length > 0;
+    const el = $('#raceBar');
+    el.classList.toggle('hidden', !show);
+    if (!show) return;
+    const who = (x) => `<b style="color:${pc(x.i)}">${mode !== 'local' && x.i === mySeat ? 'You' : esc(x.name)}</b>`;
+    const past = close.filter((x) => x.need <= 0);
+    const line = (n) => '🏁 ' + close.slice(0, n).map((x) => `${who(x)} need${mode !== 'local' && x.i === mySeat ? '' : 's'} <b>${x.need}</b> to win`).join(' · ') + (close.length > n ? ` · +${close.length - n} more` : '');
+    // Past the target and still playing means the lead was tied.
+    const html = past.length > 1 ? `🏁 Tied at ${s.players[past[0].i].total}! Highest score wins` : line(2);
+    const key = html + innerWidth;
+    if (el.dataset.key === key) return;
+    el.dataset.key = key;
+    el.innerHTML = html;
+    // Long names on a small phone: just the closest player, so it stays on one line.
+    if (past.length < 2 && close.length > 1 && el.offsetHeight > 34) el.innerHTML = line(1);
   }
 
   const bustCardHTML = (p, newId) => cardHTML(p.bust, p.bust.id === newId ? 'new' : '').replace(/<\/div>$/, '<div class="xmark">✕</div></div>');
@@ -1032,7 +1055,7 @@
     const a = s.awaiting;
     if (a && a.p != null) focusP = a.p;
     render(s, focusP);
-    if (s.phase === 'over' && !X().recorded) { X().recorded = true; recordLastGame(s); }
+    if (s.phase === 'over' && !X().recorded) { X().recorded = true; recordLastGame(s); countFinished(); }
     if (mode === 'local') store.set(SAVE, s); else if (mode === 'host') { saveHosted(); hostWatch(); }
     else if (mode === 'guest' && s.phase === 'over') store.del(ROOM); // finished: nothing left to rejoin
     // Left for the home screen while animations were finishing: keep the save, but don't pop
@@ -1441,7 +1464,7 @@
     <h3>Action cards</h3>
     <div class="minis">${cardHTML({ kind: 'lock' })}${cardHTML({ kind: 'rush' })}${cardHTML({ kind: 'shield' })}</div>
     <ul><li><b>Chill</b>: pick anyone still in, even yourself. They keep their points and sit out the rest of the round.</li>
-      <li><b>Hat Trick</b>: pick anyone still in. They have to flip 3 cards in a row.</li>
+      <li><b>Hat Trick</b>: pick anyone still in. They have to flip 3 cards in a row. A <b>Chill</b> or another <b>Hat Trick</b> they flip is set aside, then used after the third card. If they bust first, it's discarded. A <b>Lifeline</b> works right away.</li>
       <li><b>Lifeline</b>: keep it. It saves you from one bust. Collect as many as you can.</li>
       <li>Last one in? Chill and Hat Trick have to go to you.</li></ul>
 
@@ -1529,6 +1552,12 @@
   }
 
   // ---------------- last game recap ----------------
+  // Adds one to our anonymous count of finished games: just "one-phone" or "online", nothing else.
+  // Online, only the phone running the game counts it. Test mode and local copies never count.
+  function countFinished() {
+    if (mode === 'guest' || debug || (!NATIVE && /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) return;
+    try { fetch('https://signal.streakorbust.com/count', { method: 'POST', body: mode === 'host' ? 'online' : 'local', keepalive: true, mode: 'cors', credentials: 'omit' }).catch(() => {}); } catch (e) { /* offline: not counted */ }
+  }
   function recordLastGame(s) {
     store.set(LAST, {
       when: Date.now(), target: s.target, rounds: s.round, winner: s.winner,
