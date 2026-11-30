@@ -149,8 +149,14 @@ summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--ink2)
     var p = pick(), t = p.t, bs = buckets(p.days), games = t.local + t.online;
     var r = data.relay || {}, used = size(r.bytes || 0), pct = Math.min(100, ((r.bytes || 0) / 1e12) * 100);
     var rows = Object.keys(t.c).map(function (k) { return { k: k, v: t.c[k] }; }).sort(function (a, b) { return (a.k === '??') - (b.k === '??') || b.v.visits - a.v.visits || (b.v.local + b.v.online) - (a.v.local + a.v.online); });
+    var unknown = t.c['??'];
     var places = rows.filter(function (x) { return x.k !== '??'; }).length;
     var top = Math.max.apply(null, rows.map(function (x) { return x.v.visits; }).concat([1]));
+    var shown = rows.filter(function (x) { return x.k !== '??'; }).slice(0, 10);
+    var notes = [];
+    if (places > 10) notes.push('plus ' + (places - 10) + ' more ' + (places === 11 ? 'country' : 'countries'));
+    if (unknown && unknown.visits) notes.push(plural(unknown.visits, 'visit') + ' from unknown countries');
+    if (unknown && unknown.local + unknown.online) notes.push(plural(unknown.local + unknown.online, 'game') + ' with no country recorded');
     var n = function (v) { return v ? fmt(v) : '<span class="z">0</span>'; };
     var when = period === 'all' ? 'all time' : 'last ' + period + ' days';
     var weekly = bs.length && p.days.length > 60;
@@ -162,16 +168,16 @@ summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--ink2)
       + '</div><div class="row">'
       + '<div class="card"><h2>Visits per ' + (weekly ? 'week' : 'day') + '</h2><div class="legend"></div>' + chart(bs, [['visits', '--a']], function (b) { return plural(b.visits, 'visit'); }) + '</div>'
       + '<div class="card"><h2>Games finished per ' + (weekly ? 'week' : 'day') + '</h2><div class="legend"><span><i class="key" style="background:var(--a)"></i>One phone</span><span><i class="key" style="background:var(--b)"></i>Online</span></div>' + chart(bs, [['online', '--b'], ['local', '--a']], function (b) { return plural(b.local, 'one-phone game') + '<br>' + plural(b.online, 'online game'); }) + '</div>'
-      + '</div><div class="card full"><h2>By country</h2><div class="hint">Visits and finished games, ' + when + '</div><div class="scroll"><table><thead><tr><th>Country</th><th>Visits</th><th class="hide">One phone</th><th class="hide">Online</th><th>Games</th></tr></thead><tbody>'
-      + (rows.length ? rows.map(function (x) {
-        return '<tr><td><span class="cty"><span class="cc">' + (x.k === '??' ? '–' : esc(x.k)) + '</span>' + esc(country(x.k)) + '</span></td><td class="vis"><span class="bar"><div>' + (x.v.visits ? '<i style="width:' + (x.v.visits / top) * 100 + '%"></i>' : '') + '</div><b>' + n(x.v.visits) + '</b></span></td><td class="hide">' + n(x.v.local) + '</td><td class="hide">' + n(x.v.online) + '</td><td><b>' + n(x.v.local + x.v.online) + '</b></td></tr>';
+      + '</div><div class="card full"><h2>Top 10 countries</h2><div class="hint">Visits and finished games, ' + when + (notes.length ? ' (' + notes.join(', ') + ')' : '') + '</div><div class="scroll"><table><thead><tr><th>Country</th><th>Visits</th><th class="hide">One phone</th><th class="hide">Online</th><th>Games</th></tr></thead><tbody>'
+      + (shown.length ? shown.map(function (x) {
+        return '<tr><td><span class="cty"><span class="cc">' + esc(x.k) + '</span>' + esc(country(x.k)) + '</span></td><td class="vis"><span class="bar"><div>' + (x.v.visits ? '<i style="width:' + (x.v.visits / top) * 100 + '%"></i>' : '') + '</div><b>' + n(x.v.visits) + '</b></span></td><td class="hide">' + n(x.v.local) + '</td><td class="hide">' + n(x.v.online) + '</td><td><b>' + n(x.v.local + x.v.online) + '</b></td></tr>';
       }).join('') : '<tr><td colspan="5" class="z">Nothing yet in this period</td></tr>') + '</tbody></table></div></div>'
       + '<div class="card full"><h2>Status</h2><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><span class="pill">✓ Server online</span>'
       + (r.allow === false ? '<span class="pill bad">✕ Relay off: ' + (r.reason === 'limit' ? 'data limit reached' : 'usage unreadable') + '</span>' : '<span class="pill">✓ Relay on</span>')
       + '<span class="pill">✓ Switches off at 950 GB, before any charge</span></div>'
       + '<details><summary>Daily numbers</summary><div class="scroll"><table><thead><tr><th>Day</th><th>Visits</th><th>One phone</th><th>Online</th></tr></thead><tbody>'
       + p.days.slice().reverse().slice(0, 90).map(function (d) { return '<tr><td>' + dayLabel(d.day) + '</td><td>' + n(d.visits) + '</td><td>' + n(d.local) + '</td><td>' + n(d.online) + '</td></tr>'; }).join('') + '</tbody></table></div></details></div>'
-      + '<p class="foot">Games appear as they finish. Visits update about every 5 minutes; they come from Cloudflare, which can round busy or older days, and one person can visit more than once. Days follow UTC time. Games have been counted since November 30, 2026, and a game finished without internet is not counted. “Unknown” means the country was not available, or the game finished before countries were counted.</p>';
+      + '<p class="foot">Games appear as they finish. Visits update about every 5 minutes; they come from Cloudflare, which can round busy or older days, and one person can visit more than once. Days follow UTC time. Games have been counted since November 30, 2026, and a game finished without internet is not counted. Countries have been recorded for games since the same day.</p>';
     var open = document.querySelector('details[open]');
     $('#app').innerHTML = h;
     if (open) $('details').open = true;

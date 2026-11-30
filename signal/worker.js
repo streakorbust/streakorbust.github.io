@@ -194,7 +194,62 @@ export class Rooms {
     for (let t = Date.parse(first); t <= Date.parse(today); t += 864e5) daily.push(at(new Date(t).toISOString().slice(0, 10)));
     return { note: 'Visits come from Cloudflare Web Analytics (busy or older days can be rounded); one person can make several visits. Days are UTC. Games are counted from 2026-11-30.',
       week: sum(day(7), day(1)), weekBefore: sum(day(14), day(8)), today: sum(today, today), allTime: sum('2026-01-01', today),
-      relay: this.relayState(await st.get('relay')), daily, visitsUpdated: m.okAt ? new Date(m.okAt).toISOString() : null, visitsError: (m.error || '').replace(/[0-9a-f]{16,}/gi, '(id)') };
+      relay: this.relayState(await st.get('relay')), daily, weeklyEmail: await this.weeklyState(), visitsUpdated: m.okAt ? new Date(m.okAt).toISOString() : null, visitsError: (m.error || '').replace(/[0-9a-f]{16,}/gi, '(id)') };
+  }
+
+  // Mondays at 9 AM Mountain time: email the week's numbers. Needs the EMAIL binding and the secret
+  // REPORT_TO (a verified address in Cloudflare Email Routing). The first one goes out right away.
+  async weeklyEmail() {
+    if (!this.env.EMAIL || !this.env.REPORT_TO) return;
+    const st = this.state.storage;
+    const s = (await st.get('weekly')) || {};
+    if (Date.now() - (s.triedAt || 0) < 600e3) return; // try again every 10 minutes if it didn't go out
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Denver', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+    const date = `${p.year}-${p.month}-${p.day}`;
+    const due = !s.sent || (p.weekday === 'Mon' && Number(p.hour) >= 9 && s.sent !== date);
+    if (!due) return;
+    s.triedAt = Date.now();
+    try {
+      await this.env.EMAIL.send({ to: this.env.REPORT_TO.trim(), from: { email: 'stats@streakorbust.com', name: 'Streak or Bust' }, ...this.weeklyText(await this.report(), !s.sent) });
+      s.sent = date;
+      s.error = '';
+    } catch (e) { s.error = `${e.code || ''} ${e.message || e}`.slice(0, 200); }
+    await st.put('weekly', s);
+  }
+
+  async weeklyState() {
+    const s = (await this.state.storage.get('weekly')) || {};
+    return { ready: !!(this.env.EMAIL && this.env.REPORT_TO), lastSent: s.sent || null, error: (s.error || '').replace(/[^\s@]+@[^\s@]+/g, '(address)') };
+  }
+
+  weeklyText(rep, first) {
+    const w = rep.week;
+    const b = rep.weekBefore;
+    const many = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+    const vs = (x, y) => (x === y ? 'same as the week before' : `${x > y ? 'up' : 'down'} from ${y} the week before`);
+    let names = null;
+    try { names = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) { /* codes are fine */ }
+    const name = (k) => { try { return (names && names.of(k)) || k; } catch (e) { return k; } };
+    const top = Object.entries(w.countries).filter(([k]) => /^[A-Z]{2}$/.test(k) && k !== 'XX').sort((x, y) => y[1] - x[1]).slice(0, 10).map(([k, n]) => [name(k), n]);
+    const bytes = rep.relay.bytes || 0;
+    const used = bytes >= 1e9 ? `${Math.round(bytes / 1e8) / 10} GB` : bytes >= 1e6 ? `${Math.round(bytes / 1e5) / 10} MB` : `${Math.round(bytes / 1e3)} KB`;
+    const warn = [];
+    if (!rep.relay.allow) warn.push(`The relay is off (${rep.relay.reason === 'limit' ? 'data limit reached' : 'usage unreadable'}). Most games still work, but players on strict networks may not be able to join online.`);
+    if (!rep.visitsUpdated || Date.now() - Date.parse(rep.visitsUpdated) > 2 * 864e5) warn.push("Visit numbers haven't updated in over 2 days, so they may be too low.");
+    const link = 'https://signal.streakorbust.com/stats';
+    const esc = (x) => String(x).replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]));
+    const subject = `Streak or Bust this week: ${many(w.visits, 'visit')}, ${many(w.games.total, 'game')} finished`;
+    const lines = [...warn, `${many(w.visits, 'visit')} (${vs(w.visits, b.visits)})`, `${many(w.games.total, 'game')} finished (${vs(w.games.total, b.games.total)}): ${w.games.onePhone} on one phone, ${w.games.online} online`, `Top countries: ${top.map(([n, v]) => `${n} ${v}`).join(', ') || 'none yet'}`, `Relay data: ${used} of 1,000 GB free`];
+    const text = `${first ? 'Your weekly email is set up. This is the first one.\n\n' : ''}${lines.join('\n')}\n\nOpen the live dashboard: ${link}`;
+    const tile = (n, l, h) => `<td style="width:50%;padding:14px 16px;background:#eef6fc;border-radius:14px;vertical-align:top;text-align:left"><div style="font-size:13px;color:#4a6279">${l}</div><div style="font-size:34px;font-weight:800;line-height:1.2">${n}</div><div style="font-size:13px;color:#6d8296">${h}</div></td>`;
+    const html = `<div style="background:#e6f5fd;padding:24px 12px;font-family:-apple-system,'Segoe UI',Arial,sans-serif;color:#0f2a44"><div style="max-width:520px;margin:0 auto;background:#fff;border-radius:20px;padding:24px">`
+      + `<div style="font-size:22px;font-weight:800">Streak or Bust this week</div><div style="font-size:14px;color:#6d8296;margin:2px 0 16px">${first ? 'Your weekly email is set up. This is the first one.' : `${w.from} to ${w.to}`}</div>`
+      + warn.map((x) => `<div style="background:#fde7e5;color:#8c1d18;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:14px">${esc(x)}</div>`).join('')
+      + `<table role="presentation" style="width:100%;border-collapse:separate;border-spacing:8px 0;margin:0 -8px"><tr>${tile(w.visits, 'Visits', vs(w.visits, b.visits))}${tile(w.games.total, 'Games finished', `${w.games.onePhone} one phone, ${w.games.online} online`)}</tr></table>`
+      + `<div style="text-align:center;margin:22px 0"><a href="${link}" style="display:inline-block;background:#2a78d6;color:#fff;text-decoration:none;font-weight:700;font-size:16px;padding:13px 26px;border-radius:14px">Open the live dashboard</a></div>`
+      + `<div style="font-size:15px;font-weight:700;margin-bottom:6px">Top countries</div>${top.length ? `<table role="presentation" style="width:100%;font-size:15px;border-collapse:collapse">${top.map(([n, v]) => `<tr><td style="padding:6px 0;border-bottom:1px solid #e4edf4">${esc(n)}</td><td style="padding:6px 0;border-bottom:1px solid #e4edf4;text-align:right;font-weight:700">${v}</td></tr>`).join('')}</table>` : '<div style="font-size:14px;color:#6d8296">None yet</div>'}`
+      + `<div style="font-size:13px;color:#6d8296;margin-top:16px">Relay data used: ${used} of 1,000 GB free.</div></div></div>`;
+    return { subject, text, html };
   }
 
   async relayCheck() {
@@ -242,7 +297,7 @@ export class Rooms {
   // The one "stats" object keeps a number per day, country, and kind of game. No names, scores, or addresses.
   async stats(url) {
     if (url.pathname === '/relay') return Response.json(this.relayState(await this.state.storage.get('relay')));
-    if (url.pathname === '/relay-check') { await this.relayCheck(); await this.visitsCheck(); return new Response('ok'); }
+    if (url.pathname === '/relay-check') { await this.relayCheck(); await this.visitsCheck(); await this.weeklyEmail(); return new Response('ok'); }
     if (url.pathname === '/report') return Response.json(await this.report());
     if (url.pathname === '/count') {
       const today = new Date().toISOString().slice(0, 10);
