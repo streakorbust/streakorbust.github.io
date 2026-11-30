@@ -10,6 +10,8 @@
 // Heartbeats are answered automatically without waking the room up (cheap), and their timestamps
 // tell us when a phone has silently disappeared, so a dropped host's room id frees up quickly.
 
+import { DASHBOARD } from './dashboard.js';
+
 const ALLOWED = [/^https:\/\/(www\.)?streakorbust\.com$/, /^https:\/\/([a-z0-9-]+\.)?streakorbust\.pages\.dev$/, /^capacitor:\/\/localhost$/, /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 const ID_OK = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const RELAY = new Set(['OFFER', 'ANSWER', 'CANDIDATE', 'LEAVE', 'EXPIRE']);
@@ -27,6 +29,7 @@ const shardOf = (id) => {
   const m = /^streakorbust-(?:room|g)-([A-Z]{4})(?:-|$)/.exec(id);
   return m ? `room-${m[1]}` : 'lobby';
 };
+let reportMemo = null; // same for the stats page, 10 seconds
 let relayMemo = null; // {t, body}
 const randomId = () => `streakorbust-x-${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
 
@@ -59,7 +62,7 @@ export default {
     if (url.pathname === '/count') {
       const kind = request.method === 'POST' && origin ? (await request.text()).slice(0, 10) : '';
       if (!COUNTED.has(kind)) return new Response('Bad request', { status: 400, headers: cors });
-      await env.ROOMS.get(env.ROOMS.idFromName('stats')).fetch(new Request(`https://stats/count?kind=${kind}`));
+      await env.ROOMS.get(env.ROOMS.idFromName('stats')).fetch(new Request(`https://stats/count?kind=${kind}&cc=${(request.cf && request.cf.country) || ''}`));
       return new Response('ok', { headers: cors });
     }
     if (url.pathname === '/relay') { // may the game hand out relay passes right now?
@@ -69,11 +72,14 @@ export default {
       }
       return new Response(relayMemo.body, { headers: { ...cors, 'Content-Type': 'application/json' } });
     }
-    if (url.pathname === '/report') { // last week's numbers as JSON
-      const r = await env.ROOMS.get(env.ROOMS.idFromName('stats')).fetch(new Request('https://stats/report'));
-      return new Response(r.body, { headers: { ...cors, 'Content-Type': 'application/json' } });
+    if (url.pathname === '/report') { // the numbers behind /stats
+      if (!reportMemo || Date.now() - reportMemo.t > 10000) {
+        const r = await env.ROOMS.get(env.ROOMS.idFromName('stats')).fetch(new Request('https://stats/report'));
+        reportMemo = { t: Date.now(), body: await r.text() };
+      }
+      return new Response(reportMemo.body, { headers: { ...cors, 'Content-Type': 'application/json' } });
     }
-    if (url.pathname === '/stats') return env.ROOMS.get(env.ROOMS.idFromName('stats')).fetch(new Request('https://stats/stats'));
+    if (url.pathname === '/stats') return new Response(DASHBOARD, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 
     return new Response('Streak or Bust connection server is running.', { headers: { ...cors, 'Content-Type': 'text/plain' } });
   },
@@ -97,7 +103,7 @@ export class Rooms {
     if (!this.env.ANALYTICS_TOKEN) return { allow: true, guarded: false };
     const blind = Date.now() - ((r && (r.okAt || r.since)) || Date.now()) > blindMs(r && r.total);
     const stopped = !!(r && r.stopped);
-    return { allow: !stopped && !blind, guarded: true, read: !!(r && r.okAt), reason: stopped ? 'limit' : blind ? 'unreadable' : '', error: ((r && r.error) || '').replace(/[0-9a-f]{16,}/gi, '(id)'), gb: Math.round(((r && r.total) || 0) / 1e8) / 10 };
+    return { allow: !stopped && !blind, guarded: true, read: !!(r && r.okAt), reason: stopped ? 'limit' : blind ? 'unreadable' : '', error: ((r && r.error) || '').replace(/[0-9a-f]{16,}/gi, '(id)'), bytes: Math.round((r && r.total) || 0), gb: Math.round(((r && r.total) || 0) / 1e8) / 10 };
   }
 
   // Just the token, even if it was pasted with spaces, quotes, or the whole sample command.
@@ -116,13 +122,13 @@ export class Rooms {
     return acct;
   }
 
-  // Once an hour: copy the visitor counts (Cloudflare Web Analytics, no personal information) into a
+  // Every 5 minutes: copy the visitor counts (Cloudflare Web Analytics, no personal information) into a
   // total per day, so they're kept for good.
   async visitsCheck() {
     if (!this.env.ANALYTICS_TOKEN) return;
     const st = this.state.storage;
     const m = (await st.get('visitsMeta')) || {};
-    if (Date.now() - (m.triedAt || 0) < 3600e3) return;
+    if (Date.now() - (m.triedAt || 0) < 290e3) return;
     m.triedAt = Date.now();
     const day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
     const back = m.okAt ? Math.min(30, Math.ceil((Date.now() - m.okAt) / 864e5) + 1) : 30;
@@ -170,9 +176,21 @@ export class Rooms {
       return o;
     };
     const m = (await st.get('visitsMeta')) || {};
+    const by = {};
+    const at = (d) => by[d] || (by[d] = { day: d, visits: 0, views: 0, countries: {}, devices: {}, local: 0, online: 0, games: {} });
+    for (const [key, v] of all) {
+      const [x, y, z, k] = key.split(':');
+      if (x === 'visits') Object.assign(at(y), { visits: v.visits, views: v.views, countries: v.countries, devices: v.devices });
+      else if (x === 'gc') { const g = at(y).games; (g[z] = g[z] || { local: 0, online: 0 })[k] += v; }
+      else if (/^\d{4}-/.test(x) && (y === 'local' || y === 'online')) at(x)[y] += v;
+    }
+    // every day from the first to today, with no gaps
+    const first = Object.keys(by).sort()[0] || today;
+    const daily = [];
+    for (let t = Date.parse(first); t <= Date.parse(today); t += 864e5) daily.push(at(new Date(t).toISOString().slice(0, 10)));
     return { note: 'Visits are estimates from Cloudflare Web Analytics; one person can make several visits. Days are UTC. Games are counted from 2026-11-30.',
       week: sum(day(7), day(1)), weekBefore: sum(day(14), day(8)), today: sum(today, today), allTime: sum('2026-01-01', today),
-      relay: this.relayState(await st.get('relay')), visitsUpdated: m.okAt ? new Date(m.okAt).toISOString() : null, visitsError: (m.error || '').replace(/[0-9a-f]{16,}/gi, '(id)') };
+      relay: this.relayState(await st.get('relay')), daily, visitsUpdated: m.okAt ? new Date(m.okAt).toISOString() : null, visitsError: (m.error || '').replace(/[0-9a-f]{16,}/gi, '(id)') };
   }
 
   async relayCheck() {
@@ -217,38 +235,21 @@ export class Rooms {
     if (!this.relayState(r).allow) await fetch('https://streakorbust.com/turn').catch(() => {});
   }
 
-  // The one "stats" object keeps a number per day and kind of game. No names, scores, or addresses.
+  // The one "stats" object keeps a number per day, country, and kind of game. No names, scores, or addresses.
   async stats(url) {
     if (url.pathname === '/relay') return Response.json(this.relayState(await this.state.storage.get('relay')));
     if (url.pathname === '/relay-check') { await this.relayCheck(); await this.visitsCheck(); return new Response('ok'); }
     if (url.pathname === '/report') return Response.json(await this.report());
     if (url.pathname === '/count') {
-      const key = `${new Date().toISOString().slice(0, 10)}:${url.searchParams.get('kind')}`;
-      await this.state.storage.put(key, ((await this.state.storage.get(key)) || 0) + 1);
+      const today = new Date().toISOString().slice(0, 10);
+      const kind = url.searchParams.get('kind');
+      const cc = /^[A-Z0-9]{2}$/.test(url.searchParams.get('cc') || '') ? url.searchParams.get('cc') : 'XX';
+      const add = async (key) => this.state.storage.put(key, ((await this.state.storage.get(key)) || 0) + 1);
+      await add(`${today}:${kind}`);
+      if (kind !== 'test') await add(`gc:${today}:${cc}:${kind}`);
       return new Response('ok');
     }
-    const days = {};
-    let local = 0;
-    let online = 0;
-    for (const [key, n] of await this.state.storage.list()) {
-      const [day, kind] = key.split(':');
-      if (kind !== 'local' && kind !== 'online') continue; // test games and the relay's numbers
-      days[day] = days[day] || { local: 0, online: 0 };
-      days[day][kind] += n;
-      if (kind === 'local') local += n; else online += n;
-    }
-    const rows = Object.keys(days).sort().reverse().slice(0, 60).map((d) => `<tr><td>${d}</td><td>${days[d].local}</td><td>${days[d].online}</td><td><b>${days[d].local + days[d].online}</b></td></tr>`).join('');
-    const rel = this.relayState(await this.state.storage.get('relay'));
-    const relay = !rel.guarded ? 'on (spending guard not set up)'
-      : `${rel.allow ? 'on' : rel.reason === 'limit' ? 'OFF, limit reached' : 'OFF, usage unreadable'}. ${rel.gb} GB sent in the last 31 days. Switches off at ${STOP_BYTES / 1e9} GB; free up to 1,000 GB.`;
-    const rep = await this.report();
-    const top = (o) => Object.entries(o).sort((x, y) => y[1] - x[1]).map(([k, n]) => `${String(k).replace(/[<>&]/g, '')} ${n}`).join(', ') || 'none yet';
-    const visits = `<p>Visits (estimates): ${rep.week.visits} in the last 7 full days, ${rep.today.visits} today, ${rep.allTime.visits} in all</p><p>By country, in all: ${top(rep.allTime.countries)}</p><p>By device, in all: ${top(rep.allTime.devices)}</p>`;
-    const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Finished games</title>
-<style>body{font:16px system-ui,sans-serif;background:#eef8fd;color:#0f2a44;max-width:560px;margin:0 auto;padding:28px 20px}h1{font-size:24px;margin:0 0 4px}.big{font-size:52px;font-weight:800;line-height:1.1}p{color:#5b7085;margin:4px 0 18px}table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden}td,th{padding:10px 12px;text-align:right;border-bottom:1px solid #e6eef5}td:first-child,th:first-child{text-align:left}</style>
-<h1>Streak or Bust</h1><div class="big">${local + online}</div><p>finished games: ${local} on one phone, ${online} online</p>${visits}<p>Relay: ${relay}</p>
-<table><tr><th>Day (UTC)</th><th>One phone</th><th>Online</th><th>Total</th></tr>${rows || '<tr><td colspan="4">No games counted yet</td></tr>'}</table></html>`;
-    return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+    return new Response('Not found', { status: 404 });
   }
 
   async fetch(request) {
