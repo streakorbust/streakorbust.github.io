@@ -115,6 +115,8 @@ export class Rooms {
       if (!acct) {
         const d = await (await fetch('https://api.cloudflare.com/client/v4/accounts', { headers: { Authorization: `Bearer ${this.token()}` } })).json();
         acct = d.result && d.result[0] && d.result[0].id;
+        // A read-only analytics token usually can't list accounts, but it can see the one it's for.
+        if (!acct) acct = (await this.graphql('{ viewer { accounts(limit: 1) { accountTag } } }')).accountTag;
         if (!acct) throw new Error(`no account for this token: ${JSON.stringify(d.errors || []).slice(0, 150)}`);
         await st.put('account', acct);
       }
