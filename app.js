@@ -544,12 +544,12 @@
     el.classList.toggle('hidden', !show);
     if (!show) return;
     const all = s.players.map((p, i) => ({ i, name: p.name, live: p.total + breakdown(p).score })).sort((x, y) => y.live - x.live || x.i - y.i);
-    const top = all[0].live;
-    const past = top >= s.target;
-    const tied = all.length > 1 && all[1].live === top;
-    const shown = all.filter((x, k) => k < 2 && s.target - x.live <= near).sort((x, y) => x.i - y.i);
-    const say = (x) => (!past ? `<b>${s.target - x.live}</b> to go` : x.live < top ? `<b>${top - x.live}</b> behind` : tied ? `<b>${x.live}</b> tied` : `<b>${x.live}</b> leads`);
+    const past = all[0].live >= s.target;
+    // Someone's past the target: everyone's total with this round's cards (the top four in a big game).
+    const shown = all.filter((x, k) => (past ? k < 4 : k < 2 && s.target - x.live <= near)).sort((x, y) => x.i - y.i);
+    const say = (x) => (past ? `<b>${x.live}</b>` : `<b>${s.target - x.live}</b> to go`);
     const html = shown.map((x) => `<span class="rc" style="--c:${pc(x.i)}"><span class="rc-who">${mode !== 'local' && x.i === mySeat ? 'You' : esc(x.name)}</span><span class="rc-say">${say(x)}</span></span>`).join('');
+    el.classList.toggle('many', shown.length > 3);
     if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
   }
 
