@@ -535,25 +535,36 @@
     $('#skipSub').textContent = sp && sp.skipUsed ? 'used' : lastIn ? 'last one in' : '1 per round';
   }
 
-  // A slim banner under the top bar once anyone starts the round close to the target.
+  // Once anyone starts the round close to the target, a banner under the top bar shows a progress bar
+  // for the top two, filling live as points go up. Reaching the target lights up the star.
   function paintRace(s) {
     const near = Math.max(10, Math.round(s.target * 0.2)); // 40 points in a game to 200
-    const close = s.players.map((p, i) => ({ i, name: p.name, need: s.target - p.total })).filter((x) => x.need <= near).sort((a, b) => a.need - b.need);
-    const show = s.phase === 'play' && close.length > 0;
     const el = $('#raceBar');
+    const show = s.phase === 'play' && s.players.some((p) => s.target - p.total <= near);
     el.classList.toggle('hidden', !show);
     if (!show) return;
-    const who = (x) => `<b style="color:${pc(x.i)}">${mode !== 'local' && x.i === mySeat ? 'You' : esc(x.name)}</b>`;
-    const past = close.filter((x) => x.need <= 0);
-    const line = (n) => '🏁 ' + close.slice(0, n).map((x) => `${who(x)} need${mode !== 'local' && x.i === mySeat ? '' : 's'} <b>${x.need}</b> to win`).join(' · ') + (close.length > n ? ` · +${close.length - n} more` : '');
-    // Past the target and still playing means the lead was tied.
-    const html = past.length > 1 ? `🏁 Tied at ${s.players[past[0].i].total}! Highest score wins` : line(2);
-    const key = html + innerWidth;
-    if (el.dataset.key === key) return;
-    el.dataset.key = key;
-    el.innerHTML = html;
-    // Long names on a small phone: just the closest player, so it stays on one line.
-    if (past.length < 2 && close.length > 1 && el.offsetHeight > 34) el.innerHTML = line(1);
+    const all = s.players.map((p, i) => ({ i, name: p.name, live: p.total + breakdown(p).score })).sort((x, y) => y.live - x.live || x.i - y.i);
+    const top = all[0].live;
+    const past = top >= s.target;
+    const tied = all.length > 1 && all[1].live === top;
+    const shown = all.filter((x, k) => k < 2 && s.target - x.live <= near).sort((x, y) => x.i - y.i);
+    el.classList.toggle('past', past);
+    // Keep the same bars between renders so they grow smoothly.
+    const ids = shown.map((x) => x.i + x.name).join('|') + s.target;
+    if (el.dataset.ids !== ids) {
+      el.dataset.ids = ids;
+      el.innerHTML = shown.map((x) => `<div class="pb" style="--c:${pc(x.i)}"><div class="pb-txt"><b class="pb-who">${mode !== 'local' && x.i === mySeat ? 'You' : esc(x.name)}</b><span class="pb-say"></span></div><div class="pb-bar"><div class="pb-fill" style="width:0"></div></div><svg class="pb-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l3 6.3 6.8.9-5 4.8 1.3 6.8L12 17.6 5.9 21l1.3-6.8-5-4.8 6.8-.9z"/></svg></div>`).join('');
+      void el.offsetWidth;
+    }
+    shown.forEach((x, k) => {
+      const cell = el.children[k];
+      const say = !past ? `<b>${s.target - x.live}</b> to go` : x.live < top ? `<b>${top - x.live}</b> behind` : tied ? `<b>${x.live}</b> tied` : `<b>${x.live}</b> leads`;
+      const out = cell.querySelector('.pb-say');
+      if (cell.dataset.say !== say) { cell.dataset.say = say; out.innerHTML = say; }
+      cell.querySelector('.pb-fill').style.width = Math.max(0, Math.min(100, (x.live / s.target) * 100)) + '%';
+      cell.classList.toggle('hot', x.live < s.target && s.target - x.live <= 15);
+      cell.classList.toggle('full', x.live >= s.target);
+    });
   }
 
   const bustCardHTML = (p, newId) => cardHTML(p.bust, p.bust.id === newId ? 'new' : '').replace(/<\/div>$/, '<div class="xmark">✕</div></div>');
