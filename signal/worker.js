@@ -90,8 +90,16 @@ export class Rooms {
     return { allow: !stopped && !blind, guarded: true, read: !!(r && r.okAt), reason: stopped ? 'limit' : blind ? 'unreadable' : '', error: ((r && r.error) || '').replace(/[0-9a-f]{16,}/gi, '(id)'), gb: Math.round(((r && r.total) || 0) / 1e8) / 10 };
   }
 
+  // Just the token, even if it was pasted with spaces, quotes, or the whole sample command.
+  token() {
+    const raw = String(this.env.ANALYTICS_TOKEN || '');
+    const m = /Bearer\s+([A-Za-z0-9_-]{30,})/.exec(raw) || /([A-Za-z0-9_-]{30,})/.exec(raw);
+    if (!m) throw new Error(`ANALYTICS_TOKEN doesn't look like a token (${raw.length} characters)`);
+    return m[1];
+  }
+
   async graphql(query) {
-    const res = await fetch('https://api.cloudflare.com/client/v4/graphql', { method: 'POST', headers: { Authorization: `Bearer ${this.env.ANALYTICS_TOKEN}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ query }) });
+    const res = await fetch('https://api.cloudflare.com/client/v4/graphql', { method: 'POST', headers: { Authorization: `Bearer ${this.token()}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ query }) });
     const d = await res.json();
     const acct = d.data && d.data.viewer && d.data.viewer.accounts && d.data.viewer.accounts[0];
     if (!res.ok || (d.errors && d.errors.length) || !acct) throw new Error(`usage ${res.status}: ${JSON.stringify(d.errors || 'no account').slice(0, 200)}`);
@@ -105,7 +113,7 @@ export class Rooms {
     try {
       let acct = await st.get('account');
       if (!acct) {
-        const d = await (await fetch('https://api.cloudflare.com/client/v4/accounts', { headers: { Authorization: `Bearer ${this.env.ANALYTICS_TOKEN}` } })).json();
+        const d = await (await fetch('https://api.cloudflare.com/client/v4/accounts', { headers: { Authorization: `Bearer ${this.token()}` } })).json();
         acct = d.result && d.result[0] && d.result[0].id;
         if (!acct) throw new Error(`no account for this token: ${JSON.stringify(d.errors || []).slice(0, 150)}`);
         await st.put('account', acct);
