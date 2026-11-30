@@ -16,15 +16,18 @@ const RELAY = new Set(['OFFER', 'ANSWER', 'CANDIDATE', 'LEAVE', 'EXPIRE']);
 const COUNTED = new Set(['local', 'online', 'test']); // 'test' is only for checking the counter: never shown
 // Spending guard for the relay (Cloudflare bills what it sends past 1,000 GB a month). Counting any
 // 31 days in a row covers every possible billing month. Needs the secret ANALYTICS_TOKEN.
-const STOP_BYTES = 800e9; // relay switches off here, with room to spare
-const RESUME_BYTES = 600e9; // and back on by itself once the 31-day total falls to here
-const BLIND_MS = 30 * 60000; // can't read the usage for this long: off until we can
+const STOP_BYTES = 950e9; // relay switches off here
+const RESUME_BYTES = 920e9; // and back on by itself once the 31-day total falls to here
+// Can't read the usage (Cloudflare hiccup)? Keep going for a day, or an hour once we're past half.
+const blindMs = (total) => ((total || 0) > 500e9 ? 3600e3 : 24 * 3600e3);
+const SITES = ['72fc6a3237ca4b14b657f7b0039fd4bc', 'dd191cc862b749bf9d2c01d210060dd9']; // Web Analytics site tags (public: they're in the page)
 const SILENT_MS = 15000; // no heartbeat for this long: that phone is gone
 
 const shardOf = (id) => {
   const m = /^streakorbust-(?:room|g)-([A-Z]{4})(?:-|$)/.exec(id);
   return m ? `room-${m[1]}` : 'lobby';
 };
+let relayMemo = null; // {t, body}
 const randomId = () => `streakorbust-x-${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
 
 export default {
@@ -60,7 +63,14 @@ export default {
       return new Response('ok', { headers: cors });
     }
     if (url.pathname === '/relay') { // may the game hand out relay passes right now?
-      const r = await env.ROOMS.get(env.ROOMS.idFromName('stats')).fetch(new Request('https://stats/relay'));
+      if (!relayMemo || Date.now() - relayMemo.t > 30000) {
+        const r = await env.ROOMS.get(env.ROOMS.idFromName('stats')).fetch(new Request('https://stats/relay'));
+        relayMemo = { t: Date.now(), body: await r.text() };
+      }
+      return new Response(relayMemo.body, { headers: { ...cors, 'Content-Type': 'application/json' } });
+    }
+    if (url.pathname === '/report') { // last week's numbers as JSON
+      const r = await env.ROOMS.get(env.ROOMS.idFromName('stats')).fetch(new Request('https://stats/report'));
       return new Response(r.body, { headers: { ...cors, 'Content-Type': 'application/json' } });
     }
     if (url.pathname === '/stats') return env.ROOMS.get(env.ROOMS.idFromName('stats')).fetch(new Request('https://stats/stats'));
@@ -85,7 +95,7 @@ export class Rooms {
 
   relayState(r) {
     if (!this.env.ANALYTICS_TOKEN) return { allow: true, guarded: false };
-    const blind = Date.now() - ((r && (r.okAt || r.since)) || Date.now()) > BLIND_MS;
+    const blind = Date.now() - ((r && (r.okAt || r.since)) || Date.now()) > blindMs(r && r.total);
     const stopped = !!(r && r.stopped);
     return { allow: !stopped && !blind, guarded: true, read: !!(r && r.okAt), reason: stopped ? 'limit' : blind ? 'unreadable' : '', error: ((r && r.error) || '').replace(/[0-9a-f]{16,}/gi, '(id)'), gb: Math.round(((r && r.total) || 0) / 1e8) / 10 };
   }
@@ -104,6 +114,65 @@ export class Rooms {
     const acct = d.data && d.data.viewer && d.data.viewer.accounts && d.data.viewer.accounts[0];
     if (!res.ok || (d.errors && d.errors.length) || !acct) throw new Error(`usage ${res.status}: ${JSON.stringify(d.errors || 'no account').slice(0, 200)}`);
     return acct;
+  }
+
+  // Once an hour: copy the visitor counts (Cloudflare Web Analytics, no personal information) into a
+  // total per day, so they're kept for good.
+  async visitsCheck() {
+    if (!this.env.ANALYTICS_TOKEN) return;
+    const st = this.state.storage;
+    const m = (await st.get('visitsMeta')) || {};
+    if (Date.now() - (m.triedAt || 0) < 3600e3) return;
+    m.triedAt = Date.now();
+    const day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+    const back = m.okAt ? Math.min(30, Math.ceil((Date.now() - m.okAt) / 864e5) + 1) : 30;
+    try {
+      const a = await this.graphql(`{ viewer { accounts(filter: {accountTag: "${this.env.ACCOUNT_ID}"}) { v: rumPageloadEventsAdaptiveGroups(limit: 5000, filter: {date_geq: "${day(back)}", siteTag_in: ${JSON.stringify(SITES)}, bot: 0}) { count sum { visits } dimensions { date countryName deviceType } } } } }`);
+      const days = {};
+      for (let n = 0; n <= back; n++) days[day(n)] = { visits: 0, views: 0, countries: {}, devices: {} };
+      for (const g of a.v) {
+        const d = days[g.dimensions.date];
+        if (!d) continue;
+        const v = g.sum.visits || 0;
+        d.visits += v;
+        d.views += g.count || 0;
+        const cn = g.dimensions.countryName || 'Unknown';
+        const dt = g.dimensions.deviceType || 'unknown';
+        if (v) { d.countries[cn] = (d.countries[cn] || 0) + v; d.devices[dt] = (d.devices[dt] || 0) + v; }
+      }
+      const put = {};
+      for (const k of Object.keys(days)) if (days[k].views || days[k].visits) put[`visits:${k}`] = days[k];
+      if (Object.keys(put).length) await st.put(put);
+      m.okAt = Date.now();
+      m.error = '';
+    } catch (e) { m.error = String(e.message || e).slice(0, 300); }
+    await st.put('visitsMeta', m);
+  }
+
+  // The last 7 full days, the 7 before that, and everything so far.
+  async report() {
+    const st = this.state.storage;
+    const all = await st.list();
+    const today = new Date().toISOString().slice(0, 10);
+    const day = (n) => new Date(Date.parse(today) - n * 864e5).toISOString().slice(0, 10);
+    const sum = (from, to) => {
+      const o = { from, to, visits: 0, pageViews: 0, countries: {}, devices: {}, games: { onePhone: 0, online: 0, total: 0 } };
+      for (const [key, v] of all) {
+        const [x, y] = key.split(':');
+        if (x === 'visits' && y >= from && y <= to) {
+          o.visits += v.visits; o.pageViews += v.views;
+          for (const k of Object.keys(v.countries)) o.countries[k] = (o.countries[k] || 0) + v.countries[k];
+          for (const k of Object.keys(v.devices)) o.devices[k] = (o.devices[k] || 0) + v.devices[k];
+        } else if (x >= from && x <= to && (y === 'local' || y === 'online')) {
+          o.games[y === 'local' ? 'onePhone' : 'online'] += v; o.games.total += v;
+        }
+      }
+      return o;
+    };
+    const m = (await st.get('visitsMeta')) || {};
+    return { note: 'Visits are estimates from Cloudflare Web Analytics; one person can make several visits. Days are UTC. Games are counted from 2026-11-30.',
+      week: sum(day(7), day(1)), weekBefore: sum(day(14), day(8)), today: sum(today, today), allTime: sum('2026-01-01', today),
+      relay: this.relayState(await st.get('relay')), visitsUpdated: m.okAt ? new Date(m.okAt).toISOString() : null, visitsError: (m.error || '').replace(/[0-9a-f]{16,}/gi, '(id)') };
   }
 
   async relayCheck() {
@@ -151,7 +220,8 @@ export class Rooms {
   // The one "stats" object keeps a number per day and kind of game. No names, scores, or addresses.
   async stats(url) {
     if (url.pathname === '/relay') return Response.json(this.relayState(await this.state.storage.get('relay')));
-    if (url.pathname === '/relay-check') { await this.relayCheck(); return new Response('ok'); }
+    if (url.pathname === '/relay-check') { await this.relayCheck(); await this.visitsCheck(); return new Response('ok'); }
+    if (url.pathname === '/report') return Response.json(await this.report());
     if (url.pathname === '/count') {
       const key = `${new Date().toISOString().slice(0, 10)}:${url.searchParams.get('kind')}`;
       await this.state.storage.put(key, ((await this.state.storage.get(key)) || 0) + 1);
@@ -171,9 +241,12 @@ export class Rooms {
     const rel = this.relayState(await this.state.storage.get('relay'));
     const relay = !rel.guarded ? 'on (spending guard not set up)'
       : `${rel.allow ? 'on' : rel.reason === 'limit' ? 'OFF, limit reached' : 'OFF, usage unreadable'}. ${rel.gb} GB sent in the last 31 days. Switches off at ${STOP_BYTES / 1e9} GB; free up to 1,000 GB.`;
+    const rep = await this.report();
+    const top = (o) => Object.entries(o).sort((x, y) => y[1] - x[1]).map(([k, n]) => `${String(k).replace(/[<>&]/g, '')} ${n}`).join(', ') || 'none yet';
+    const visits = `<p>Visits (estimates): ${rep.week.visits} in the last 7 full days, ${rep.today.visits} today, ${rep.allTime.visits} in all</p><p>By country, in all: ${top(rep.allTime.countries)}</p><p>By device, in all: ${top(rep.allTime.devices)}</p>`;
     const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Finished games</title>
 <style>body{font:16px system-ui,sans-serif;background:#eef8fd;color:#0f2a44;max-width:560px;margin:0 auto;padding:28px 20px}h1{font-size:24px;margin:0 0 4px}.big{font-size:52px;font-weight:800;line-height:1.1}p{color:#5b7085;margin:4px 0 18px}table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden}td,th{padding:10px 12px;text-align:right;border-bottom:1px solid #e6eef5}td:first-child,th:first-child{text-align:left}</style>
-<h1>Streak or Bust</h1><div class="big">${local + online}</div><p>finished games: ${local} on one phone, ${online} online</p><p>Relay: ${relay}</p>
+<h1>Streak or Bust</h1><div class="big">${local + online}</div><p>finished games: ${local} on one phone, ${online} online</p>${visits}<p>Relay: ${relay}</p>
 <table><tr><th>Day (UTC)</th><th>One phone</th><th>Online</th><th>Total</th></tr>${rows || '<tr><td colspan="4">No games counted yet</td></tr>'}</table></html>`;
     return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
   }

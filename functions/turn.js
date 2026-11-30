@@ -8,6 +8,8 @@
 
 const ALLOWED = [/^https:\/\/(www\.)?streakorbust\.com$/, /^https:\/\/([a-z0-9-]+\.)?streakorbust\.pages\.dev$/, /^capacitor:\/\/localhost$/, /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 
+let memo = null; // the guard's last answer, kept 30 seconds to use fewer of the free daily requests
+
 export async function onRequest({ request, env }) {
   const origin = request.headers.get('Origin') || '';
   const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': origin || '*', Vary: 'Origin' };
@@ -18,13 +20,13 @@ export async function onRequest({ request, env }) {
   if (origin && !ALLOWED.some((re) => re.test(origin))) return empty('origin');
   if (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) return empty('not configured');
 
-  let guard = null;
-  try {
+  let guard = memo && Date.now() - memo.t < 30000 && request.method !== 'POST' ? memo.guard : null;
+  if (!guard) try {
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 1500);
     const g = await fetch('https://signal.streakorbust.com/relay', { signal: ctl.signal });
     clearTimeout(timer);
-    if (g.ok) guard = await g.json();
+    if (g.ok) { guard = await g.json(); memo = { t: Date.now(), guard }; }
   } catch (e) { /* handled below */ }
   if (!guard) return empty('guard unreachable'); // can't tell, so no relay (and no email)
 
