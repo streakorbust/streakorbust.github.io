@@ -37,7 +37,8 @@
     const modSum = mods.reduce((a, b) => a + b, 0);
     const bonus = p.sweep ? SWEEP_BONUS : 0;
     // House rule: a bust loses the numbers (and ×2) but keeps the +2…+10 bonus cards.
-    const score = p.status === 'busted' ? modSum : numSum * (x2 ? 2 : 1) + modSum + bonus;
+    // Sitting out: the hand stays on the table but the score is frozen.
+    const score = p.status === 'sitout' ? 0 : p.status === 'busted' ? modSum : numSum * (x2 ? 2 : 1) + modSum + bonus;
     return { nums, mods, x2, numSum, modSum, bonus, score, busted: p.status === 'busted' };
   }
 
@@ -106,7 +107,7 @@
       s.phase = 'play';
       s.summary = null;
       // Online: a player who has been gone a while sits out (no cards, no turns) until they're back.
-      for (const p of s.players) { p.status = p.out ? 'sitout' : 'active'; p.sweep = false; p.skipUsed = false; }
+      for (const p of s.players) { p.status = p.out ? 'sitout' : 'active'; p.sweep = false; p.skipUsed = false; delete p.was; }
       const n = s.players.length;
       s.tasks = [];
       for (let k = 1; k <= n; k++) s.tasks.push({ t: 'deal', p: (s.dealer + k) % n });
@@ -336,18 +337,16 @@
       this.run();
     }
 
-    // Online: a player chose to leave. They're out at once, with no more turns and no bot: their hand
-    // goes to the discard pile (so their total stays frozen), and anything they were in the middle
-    // of is wrapped up without them. They come back in from the next round if they return.
+    // Online: a player chose to leave. They're out at once, with no more turns and no bot. Their
+    // hand stays on the table where everyone can see it, but their total stays frozen, and anything
+    // they were in the middle of is wrapped up without them.
     leave(p) {
       const s = this.s;
       const pl = s.players[p];
       if (!pl) return;
       pl.out = true;
       if (s.phase !== 'play' || pl.status === 'sitout') return;
-      s.discard.push(...pl.cards, ...pl.shields);
-      if (pl.bust) s.discard.push(pl.bust);
-      pl.cards = []; pl.shields = []; pl.bust = null;
+      pl.was = pl.status; // what they go back to if they return before the round ends
       pl.status = 'sitout';
       this.emit('leave', { p });
       const a = s.awaiting;
@@ -360,6 +359,14 @@
         a.options = a.options.filter((i) => i !== p); // can't Chill or Hat Trick someone who left
         if (!a.options.length) { s.awaiting = null; s.discard.push(a.card); this.run(); }
       }
+    }
+
+    // A player who left (or was sitting out) is back. Mid-round they pick up where they left off.
+    comeBack(p) {
+      const pl = this.s.players[p];
+      if (!pl) return;
+      pl.out = false;
+      if (pl.status === 'sitout' && this.s.phase === 'play') { pl.status = pl.was || 'active'; delete pl.was; }
     }
 
     // ---------- scoring ----------

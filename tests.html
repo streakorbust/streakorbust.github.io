@@ -276,12 +276,12 @@ test('sitting-out players get no cards and no turns', () => {
   eq(st(g, 1), 'active', 'back in next round');
 });
 
-test('leaving on your own turn: hand discarded, no more turns, play moves on', () => {
+test('leaving on your own turn: hand stays visible but scores nothing, play moves on', () => {
   const g = game(['A', 'B', 'C'], [N(5), N(3), N(2)]);
   eq(g.s.awaiting.p, 0);
   g.leave(0);
   eq(st(g, 0), 'sitout');
-  eq(g.s.players[0].cards.length, 0);
+  eq(g.s.players[0].cards.map((c) => c.value), [5], 'their hand stays on the table');
   eq(g.s.players[0].out, true);
   eq(g.s.awaiting.p, 1, 'next player is up');
   g.stay(); g.stay();
@@ -297,7 +297,7 @@ test('leaving while choosing who gets an action card: card goes unused', () => {
   g.leave(0);
   eq(g.s.awaiting.type, 'decide');
   eq(g.s.awaiting.p, 1);
-  eq(g.s.discard.length, before + 2, 'lock and the 5 are discarded');
+  eq(g.s.discard.length, before + 1, 'only the Chill is discarded');
 });
 
 test('someone who left cannot be chosen for an action card', () => {
@@ -308,6 +308,28 @@ test('someone who left cannot be chosen for an action card', () => {
   eq(g.s.awaiting.options, [0, 1]);
   g.chooseTarget(1);
   eq(st(g, 1), 'locked');
+});
+
+test('coming back before the round ends picks up the same hand', () => {
+  const g = game(['A', 'B'], [N(5), N(3), N(9)]);
+  g.leave(0);
+  eq(st(g, 0), 'sitout');
+  eq(breakdown(g.s.players[0]).score, 0, 'frozen while out');
+  g.comeBack(0);
+  eq(st(g, 0), 'active');
+  eq(breakdown(g.s.players[0]).score, 5);
+  g.stay();
+  eq(g.s.awaiting.p, 0, 'their next turn');
+  const h = game(['A', 'B'], [N(5), N(3), N(9)]);
+  h.stay(); h.leave(0); h.comeBack(0);
+  eq(st(h, 0), 'stayed', 'closed players come back closed');
+  const k = game(['A', 'B'], [N(5), N(3)]);
+  k.leave(0); k.stay();
+  eq(k.s.phase, 'summary');
+  k.comeBack(0);
+  eq(st(k, 0), 'sitout', 'round already over: in again next round');
+  k.nextRound();
+  eq(st(k, 0), 'active');
 });
 
 test('leaving when not on turn; round still finishes normally', () => {
@@ -412,7 +434,9 @@ test('every card stays unique and accounted for, with leaves and host handoffs m
       } else if (r < 0.02) {
         g.leave(Math.floor(Math.random() * names.length)); // someone taps Leave
         if (g.s.phase === 'play' && g.s.players.every((p) => p.status !== 'active') && !g.s.awaiting) throw new Error('stuck after leave');
-      } else if (r < 0.04) {
+      } else if (r < 0.03) {
+        g.comeBack(Math.floor(Math.random() * names.length));
+      } else if (r < 0.05) {
         const guest = JSON.parse(JSON.stringify(g.s)); // the host drops: a friend's phone takes over
         guest.deck = guest.deck.map(() => 0);
         g = Game.takeOver(guest);

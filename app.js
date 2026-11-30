@@ -561,13 +561,16 @@
     seats.style.setProperty('--cols', best.cols);
     seats.style.setProperty('--cw', best.cw + 'px');
     seats.style.setProperty('--xw', xw + 'px');
-    // Finished seats show the whole hand above the status: shrink those cards just enough to fit.
+    // Finished seats: the status sits in a fixed strip at the bottom of the box, and the hand is
+    // sized to fit the space above it.
     document.querySelectorAll('#seats .seat.done').forEach((seat) => {
       const body = seat.querySelector('.seat-body');
+      const cards = [...body.querySelectorAll('.card, .slot')].filter((c) => c.offsetParent);
+      const room = body.clientHeight - parseFloat(getComputedStyle(body).paddingBottom);
       seat.classList.add('fitting');
       for (let w = best.cw; w >= 14; w -= 2) {
         seat.style.setProperty('--dw', w + 'px');
-        if (body.scrollHeight <= body.clientHeight + 1 && body.scrollWidth <= body.clientWidth + 1) break;
+        if (cards.every((c) => c.offsetTop + c.offsetHeight <= room)) break;
       }
       seat.classList.remove('fitting');
     });
@@ -588,6 +591,7 @@
       if (p.status !== 'active') cls.push('out', p.status);
       const st = seatStatus(p, b.score);
       if (st) cls.push('done', 'st-' + st.kind);
+      if (st && !p.cards.length && !p.shields.length && !p.bust) cls.push('nocards');
       let row = nums.map((c) => cardHTML(c, c.id === newId ? 'new' : '')).join('');
       let used = nums.length;
       if (p.bust) { row += bustCardHTML(p, newId); used++; }
@@ -2091,9 +2095,8 @@
         m.fresh = false;
         const seatP = game.s.players[members.indexOf(m)];
         if (seatP) {
-          seatP.out = false;
-          // Back mid-round after sitting out: they're in again from their next turn (with an empty hand).
-          if (seatP.status === 'sitout' && game.s.phase === 'play') seatP.status = 'active';
+          // Back mid-round after sitting out: they pick up the hand they left (if they had one).
+          game.comeBack(members.indexOf(m));
         }
         // Tell the returning player what happened while they were gone, and let everyone else know.
         const back = wasOff && !fresh ? { gained: seatP && m.totalAtDrop != null ? seatP.total - m.totalAtDrop : 0 } : null;
