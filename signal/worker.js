@@ -87,7 +87,7 @@ export class Rooms {
     if (!this.env.ANALYTICS_TOKEN) return { allow: true, guarded: false };
     const blind = Date.now() - ((r && (r.okAt || r.since)) || Date.now()) > BLIND_MS;
     const stopped = !!(r && r.stopped);
-    return { allow: !stopped && !blind, guarded: true, read: !!(r && r.okAt), reason: stopped ? 'limit' : blind ? 'unreadable' : '', gb: Math.round(((r && r.total) || 0) / 1e8) / 10 };
+    return { allow: !stopped && !blind, guarded: true, read: !!(r && r.okAt), reason: stopped ? 'limit' : blind ? 'unreadable' : '', error: ((r && r.error) || '').replace(/[0-9a-f]{16,}/gi, '(id)'), gb: Math.round(((r && r.total) || 0) / 1e8) / 10 };
   }
 
   async graphql(query) {
