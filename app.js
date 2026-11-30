@@ -510,8 +510,6 @@
         <div class="bar"><i style="width:${Math.min(100, (p.total / s.target) * 100)}%"></i></div></button>`;
     }).join('');
 
-    paintRace(s);
-
     // 2-3 players: everyone's hand on one screen. More: score rail plus the focused hand.
     const railMode = s.players.length > SEAT_MAX;
     $('#table').classList.toggle('railmode', railMode);
@@ -533,24 +531,6 @@
     const sp = cur != null ? s.players[cur] : null;
     const lastIn = sp && sp.status === 'active' && s.players.filter((p) => p.status === 'active').length <= 1;
     $('#skipSub').textContent = sp && sp.skipUsed ? 'used' : lastIn ? 'last one in' : '1 per round';
-  }
-
-  // Once anyone starts the round close to the target, a slim line under the top bar shows the top two:
-  // just the name and how many points to go, live as points go up.
-  function paintRace(s) {
-    const near = Math.max(10, Math.round(s.target * 0.2)); // 40 points in a game to 200
-    const el = $('#raceBar');
-    const show = s.phase === 'play' && s.players.some((p) => s.target - p.total <= near);
-    el.classList.toggle('hidden', !show);
-    if (!show) return;
-    const all = s.players.map((p, i) => ({ i, name: p.name, live: p.total + breakdown(p).score })).sort((x, y) => y.live - x.live || x.i - y.i);
-    const past = all[0].live >= s.target;
-    // Someone's past the target: everyone's total with this round's cards (the top four in a big game).
-    const shown = all.filter((x, k) => (past ? k < 4 : k < 2 && s.target - x.live <= near)).sort((x, y) => x.i - y.i);
-    const say = (x) => (past ? `<b>${x.live}</b>` : `<b>${s.target - x.live}</b> to go`);
-    const html = shown.map((x) => `<span class="rc" style="--c:${pc(x.i)}"><span class="rc-who">${mode !== 'local' && x.i === mySeat ? 'You' : esc(x.name)}</span><span class="rc-say">${say(x)}</span></span>`).join('');
-    el.classList.toggle('many', shown.length > 3);
-    if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
   }
 
   const bustCardHTML = (p, newId) => cardHTML(p.bust, p.bust.id === newId ? 'new' : '').replace(/<\/div>$/, '<div class="xmark">✕</div></div>');
