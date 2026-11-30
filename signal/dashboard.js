@@ -171,7 +171,7 @@ summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--ink2)
       + '<span class="pill">✓ Switches off at 950 GB, before any charge</span></div>'
       + '<details><summary>Daily numbers</summary><div class="scroll"><table><thead><tr><th>Day</th><th>Visits</th><th>One phone</th><th>Online</th></tr></thead><tbody>'
       + p.days.slice().reverse().slice(0, 90).map(function (d) { return '<tr><td>' + dayLabel(d.day) + '</td><td>' + n(d.visits) + '</td><td>' + n(d.local) + '</td><td>' + n(d.online) + '</td></tr>'; }).join('') + '</tbody></table></div></details></div>'
-      + '<p class="foot">Games appear as they finish. Visits update about every 5 minutes; they are estimates from Cloudflare, in steps of 10, and one person can visit more than once. Days follow UTC time. Games have been counted since November 30, 2026, and a game finished without internet is not counted. “Unknown” means the country wasn't available, or the game finished before countries were counted.</p>';
+      + '<p class="foot">Games appear as they finish. Visits update about every 5 minutes; they are estimates from Cloudflare, in steps of 10, and one person can visit more than once. Days follow UTC time. Games have been counted since November 30, 2026, and a game finished without internet is not counted. “Unknown” means the country was not available, or the game finished before countries were counted.</p>';
     var open = document.querySelector('details[open]');
     $('#app').innerHTML = h;
     if (open) $('details').open = true;
