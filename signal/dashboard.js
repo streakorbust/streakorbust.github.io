@@ -37,7 +37,7 @@ h2 { font-size: 17px; margin: 0 0 2px; font-weight: 700; }
 .legend { display: flex; gap: 16px; font-size: 13px; color: var(--ink2); min-height: 20px; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .key { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
-.chart { position: relative; height: 170px; margin-top: 12px; display: flex; align-items: flex-end; gap: 2px; border-bottom: 1px solid var(--line); padding-top: 22px; }
+.chart { position: relative; height: 170px; margin-top: 12px; display: flex; align-items: flex-end; gap: 2px; border-bottom: 1px solid var(--line); padding: 22px 0 0 34px; }
 .chart .grid { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); pointer-events: none; }
 .chart .grid b { position: absolute; left: 0; top: -18px; font-weight: 400; }
 .col { position: relative; flex: 1 1 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; min-width: 0; outline: none; }
@@ -45,7 +45,7 @@ h2 { font-size: 17px; margin: 0 0 2px; font-weight: 700; }
 .col i:first-child { border-radius: 4px 4px 0 0; }
 .col:hover i, .col:focus i { filter: brightness(1.12); }
 .col:hover, .col:focus { background: linear-gradient(var(--track), var(--track)) center / 100% 100%; border-radius: 6px 6px 0 0; }
-.axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 6px; padding-left: 34px; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 th { text-align: right; font-size: 13px; font-weight: 600; color: var(--muted); padding: 10px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 td { text-align: right; padding: 11px 8px; border-bottom: 1px solid var(--line); }
@@ -171,7 +171,7 @@ summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--ink2)
       + '<span class="pill">✓ Switches off at 950 GB, before any charge</span></div>'
       + '<details><summary>Daily numbers</summary><div class="scroll"><table><thead><tr><th>Day</th><th>Visits</th><th>One phone</th><th>Online</th></tr></thead><tbody>'
       + p.days.slice().reverse().slice(0, 90).map(function (d) { return '<tr><td>' + dayLabel(d.day) + '</td><td>' + n(d.visits) + '</td><td>' + n(d.local) + '</td><td>' + n(d.online) + '</td></tr>'; }).join('') + '</tbody></table></div></details></div>'
-      + '<p class="foot">Games appear as they finish. Visits update about every 5 minutes; they are estimates from Cloudflare, in steps of 10, and one person can visit more than once. Days follow UTC time. Games have been counted since November 30, 2026, and a game finished without internet is not counted. “Unknown” means the country was not available, or the game finished before countries were counted.</p>';
+      + '<p class="foot">Games appear as they finish. Visits update about every 5 minutes; they come from Cloudflare, which can round busy or older days, and one person can visit more than once. Days follow UTC time. Games have been counted since November 30, 2026, and a game finished without internet is not counted. “Unknown” means the country was not available, or the game finished before countries were counted.</p>';
     var open = document.querySelector('details[open]');
     $('#app').innerHTML = h;
     if (open) $('details').open = true;

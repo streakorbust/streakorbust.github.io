@@ -131,12 +131,15 @@ export class Rooms {
     if (Date.now() - (m.triedAt || 0) < 290e3) return;
     m.triedAt = Date.now();
     const day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
-    const back = m.okAt ? Math.min(30, Math.ceil((Date.now() - m.okAt) / 864e5) + 1) : 30;
+    const back = m.okAt && m.fine ? Math.min(30, Math.ceil((Date.now() - m.okAt) / 864e5) + 1) : 30;
     try {
-      const a = await this.graphql(`{ viewer { accounts(filter: {accountTag: "${this.env.ACCOUNT_ID}"}) { v: rumPageloadEventsAdaptiveGroups(limit: 5000, filter: {date_geq: "${day(back)}", siteTag_in: ${JSON.stringify(SITES)}, bot: 0}) { count sum { visits } dimensions { date countryName deviceType } } } } }`);
+      // One question per day: Cloudflare rounds less over short stretches.
+      const q = [];
+      for (let n = 0; n <= back; n++) q.push(`d${n}: rumPageloadEventsAdaptiveGroups(limit: 1000, filter: {date_geq: "${day(n)}", date_leq: "${day(n)}", siteTag_in: ${JSON.stringify(SITES)}, bot: 0}) { count sum { visits } dimensions { date countryName deviceType } }`);
+      const a = await this.graphql(`{ viewer { accounts(filter: {accountTag: "${this.env.ACCOUNT_ID}"}) { ${q.join(' ')} } } }`);
       const days = {};
       for (let n = 0; n <= back; n++) days[day(n)] = { visits: 0, views: 0, countries: {}, devices: {} };
-      for (const g of a.v) {
+      for (const g of q.flatMap((x, n) => a[`d${n}`] || [])) {
         const d = days[g.dimensions.date];
         if (!d) continue;
         const v = g.sum.visits || 0;
@@ -150,6 +153,7 @@ export class Rooms {
       for (const k of Object.keys(days)) if (days[k].views || days[k].visits) put[`visits:${k}`] = days[k];
       if (Object.keys(put).length) await st.put(put);
       m.okAt = Date.now();
+      m.fine = true;
       m.error = '';
     } catch (e) { m.error = String(e.message || e).slice(0, 300); }
     await st.put('visitsMeta', m);
@@ -188,7 +192,7 @@ export class Rooms {
     const first = Object.keys(by).sort()[0] || today;
     const daily = [];
     for (let t = Date.parse(first); t <= Date.parse(today); t += 864e5) daily.push(at(new Date(t).toISOString().slice(0, 10)));
-    return { note: 'Visits are estimates from Cloudflare Web Analytics; one person can make several visits. Days are UTC. Games are counted from 2026-11-30.',
+    return { note: 'Visits come from Cloudflare Web Analytics (busy or older days can be rounded); one person can make several visits. Days are UTC. Games are counted from 2026-11-30.',
       week: sum(day(7), day(1)), weekBefore: sum(day(14), day(8)), today: sum(today, today), allTime: sum('2026-01-01', today),
       relay: this.relayState(await st.get('relay')), daily, visitsUpdated: m.okAt ? new Date(m.okAt).toISOString() : null, visitsError: (m.error || '').replace(/[0-9a-f]{16,}/gi, '(id)') };
   }
