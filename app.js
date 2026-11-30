@@ -479,7 +479,7 @@
   function seatStatus(p, score) {
     const kind = p.sweep ? null : p.status === 'busted' ? 'bust' : p.status === 'locked' ? 'chilled' : p.status === 'stayed' ? 'closed' : p.status === 'sitout' ? 'sitout' : null;
     if (!kind) return null;
-    const word = { closed: 'Closed', chilled: 'Chilled', bust: 'Bust', sitout: 'Sitting out' }[kind];
+    const word = { closed: 'Closed', chilled: 'Chilled', bust: 'Busted', sitout: 'Sitting out' }[kind];
     const sub = kind === 'sitout' ? 'Score frozen' : ptsText(score);
     return { kind, html: `<div class="seat-status"><svg viewBox="0 0 48 48" aria-hidden="true">${ST_ICON[kind]}</svg><div class="ss-txt"><b>${word}</b><span>${sub}</span></div></div>` };
   }
