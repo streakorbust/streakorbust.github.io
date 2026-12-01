@@ -92,22 +92,6 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .iconbtn { width: 36px; height: 32px; border-radius: 10px; background: rgba(255, 255, 255, .8); font-size: 18px; line-height: 1; font-weight: 700; color: var(--ink2); border: 1px solid var(--line); }
 .tablebody { flex: 1; display: flex; min-height: 0; gap: 10px; padding: 0 12px; }
 
-#rail { width: 108px; flex: none; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; padding: 2px 2px 8px 0; scrollbar-width: none; }
-#rail::-webkit-scrollbar { display: none; }
-.chip { position: relative; text-align: left; border-radius: var(--r-md); padding: 8px 9px 8px 12px; background: var(--panel); border: 1.5px solid transparent; box-shadow: var(--shadow); transition: border-color .2s, background .2s; overflow: hidden; }
-.chip::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--pc); }
-.chip .nm { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 16px; color: var(--pc); }
-.chip .tot { font-weight: 700; font-size: 24px; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
-.chip .rd { font-size: 12px; font-weight: 600; color: var(--muted); display: flex; gap: 5px; align-items: center; min-height: 16px; }
-.chip .rd .plus { color: var(--goldInk); }
-.chip .bar { height: 3px; border-radius: 2px; background: var(--soft); margin-top: 6px; overflow: hidden; }
-.chip .bar i { display: block; height: 100%; background: var(--pc); border-radius: 2px; transition: width .6s; }
-.chip .dealer { position: absolute; right: 7px; top: 7px; width: 16px; height: 16px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 9px; font-weight: 700; display: grid; place-items: center; }
-.chip.turn { border-color: var(--gold); }
-.chip.focus:not(.turn) { border-color: var(--line2); }
-.chip.out { opacity: .7; }
-.chip.busted .tot { color: var(--bad); }
-.chip.locked { border-color: var(--ice); }
 .tag-s { font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; letter-spacing: .06em; color: #fff; text-transform: uppercase; line-height: 1.4; }
 .tag-s.bust { background: var(--bad); }
 .tag-s.closed { background: var(--good); }
@@ -257,7 +241,6 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 60; }
 
 @media (min-width: 600px) {
-  #rail { width: 150px; }
   .tablebody, #controls { max-width: 760px; margin-left: auto; margin-right: auto; width: 100%; }
 }
 @media (max-height: 700px) {
@@ -294,9 +277,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #undo i { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--gold); transform-origin: left; animation: undoBar 5s linear forwards; }
 @keyframes undoBar { to { transform: scaleX(0); } }
 
-/* ---------- hands: 2-3 players all on screen; 4+ players the focused hand beside the score rail ----------
+/* ---------- hands: everyone on screen (2-3 players stacked, 4 in a 2x2 grid) ----------
    Card sizes (--cols, --cw, --xw) come from layoutSeats() in app.js so each hand fills its space. */
-#table:not(.railmode) #rail { display: none; }
 #seats { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; padding: 2px 1px 2px; }
 .seat { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; background: var(--panel); border-radius: var(--r-lg); padding: 11px 12px 12px 16px; border: 1.5px solid transparent; box-shadow: var(--shadow); overflow: hidden; transition: border-color .2s, background .2s, box-shadow .2s; }
 .seat::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 4px; border-radius: 0 4px 4px 0; background: var(--pc); }
@@ -323,11 +305,6 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .seat-extras { display: flex; gap: 6px; justify-content: center; min-height: calc(var(--xw, 32px) * 1.4); }
 .seat-extras .card { width: var(--xw, 32px); }
 /* 4+ players: the hand panel is narrow, so the name gets its own line above the score. */
-#table.railmode .seat-head { flex-wrap: wrap; row-gap: 6px; }
-#table.railmode .seat-name { flex: 1 0 100%; }
-/* Score chips share the rail's height (up to a point) so the column doesn't end in empty space. */
-#rail .chip { flex: 1 1 0; min-height: 66px; max-height: 128px; display: flex; flex-direction: column; justify-content: center; }
-#rail .chip .tot { font-size: 28px; }
 
 /* 6 and 9 are underlined so they read correctly upside down. */
 .card.num.u69 .big, .card.num.u69 .corner { text-decoration: underline; text-decoration-thickness: .08em; text-underline-offset: .08em; }
@@ -349,11 +326,9 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #seats.hasturn .seat:not(.turn) { opacity: .6; filter: saturate(.7); }
 .seat { transition: opacity .25s, filter .25s, border-color .2s, background .2s, box-shadow .2s; }
 .tag-s.turn { background: var(--pc); color: #fff; }
-.chip.turn { border-color: var(--pc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pc) 18%, transparent), var(--shadow); }
 
 /* Dealer marker spelled out. */
 .tag-s.dealer { background: var(--soft); color: var(--ink2); box-shadow: inset 0 0 0 1px var(--line2); }
-.chip .dealer { width: auto; height: auto; padding: 1px 6px; border-radius: 999px; background: var(--soft); color: var(--ink2); font-size: 8.5px; letter-spacing: .04em; text-transform: uppercase; box-shadow: inset 0 0 0 1px var(--line2); }
 
 /* Small phones (iPhone SE / mini width and below): trim secondary text so nothing collides. */
 @media (max-width: 380px) {
@@ -445,7 +420,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 }
 
 /* ---------- tighter chrome around the hands so the cards get the space ---------- */
-#table.railmode #seats, #seats { gap: 8px; }
+#seats { gap: 8px; }
 .seat { padding: 10px 11px 11px 15px; gap: 6px; }
 .seat-body { gap: 6px; }
 #controls { padding-top: 8px; }
@@ -981,14 +956,6 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   #seats:not(.four) .ss-txt { flex-direction: column; gap: 0; }
 }
 
-/* Short phones with 5+ players: tighter score boxes so names are never cut off. */
-@media (max-height: 740px) {
-  #rail .chip { padding-top: 4px; padding-bottom: 4px; min-height: 62px; flex-shrink: 0; }
-  #rail .chip .tot { font-size: 21px; }
-  #rail .chip .bar { display: none; }
-  #rail .chip .nm { flex: none; }
-}
-
 /* ---------- a phone held sideways ---------- */
 @media (min-width: 560px) and (max-height: 520px) {
   #table.active { display: grid; grid-template-columns: minmax(0, 1fr) clamp(132px, 19vw, 184px); grid-template-rows: auto minmax(0, 1fr); }
@@ -999,13 +966,6 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   .skipbtn { flex-direction: column !important; gap: 0; }
   #table #seats.four { grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); }
   #seats.four .seat { padding: 8px 8px 9px 13px; }
-  #rail { overflow-y: auto; }
-  #rail { width: 148px; }
-  #rail .chip { min-height: 46px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; align-items: center; column-gap: 8px; }
-  #rail .chip .nm { padding-right: 0; }
-  #rail .chip .tot { font-size: 19px; }
-  #rail .chip .rd { grid-column: 1 / -1; min-height: 14px; }
-  #rail .chip .dealer { top: auto; right: 7px; bottom: 5px; }
   /* choosing a player: the card on the left, the players on the right */
   #modal.picker { display: grid; grid-template-columns: minmax(0, 34%) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 4px 18px; padding: calc(var(--safe-t) + 12px) calc(env(safe-area-inset-right, 0px) + 16px) calc(var(--safe-b) + 12px) calc(env(safe-area-inset-left, 0px) + 16px); }
   #modal.picker .pk-hero { grid-row: 1 / -1; justify-content: center; }
@@ -1024,6 +984,14 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   #modal.results .sumrow { padding: 8px 12px 8px 20px; }
   #modal.results .sumrow .sn { font-size: 16px; }
   #modal.results .sumrow .st { font-size: 24px; }
+  #modal.results.many { padding-top: 10px; }
+  #modal.results.many h2 { margin: 0; }
+  #modal.results.many > p { margin: 0; font-size: 13px; }
+  #modal.results.many .moment { padding: 5px 12px; margin-top: 5px; }
+  #modal.results.many .moment small { display: inline; margin-right: 8px; }
+  #modal.results.many .sumrows, #modal.results.many.final .sumrows { grid-template-columns: 1fr 1fr; gap: 6px; margin: 7px 0 9px; }
+  #modal.results.many .sumrow { padding: 6px 12px 7px 20px; }
+  #modal.results.many #mNext { min-height: 48px; padding-top: 4px; padding-bottom: 4px; }
   #modal.results .mbtns { display: flex; flex-direction: row-reverse; gap: 10px; align-items: stretch; }
   #modal.results .mbtns .btn { flex: 1 1 0; margin: 0; min-height: 48px; height: auto; }
   #toast, #waitNote { bottom: calc(var(--safe-b) + 18px); }

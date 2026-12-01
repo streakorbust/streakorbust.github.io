@@ -8,10 +8,9 @@
   const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   const NUM_COLORS = ['#7c8798', '#e63946', '#f77f00', '#e0a400', '#5fae3e', '#12a36b', '#0fa3b1', '#2f80ed', '#5b4fe0', '#9b51e0', '#d63ab8', '#e8456b', '#8d5b2f'];
-  const P_COLORS = ['#f0602b', '#1b8fd6', '#e0367a', '#2fa84f', '#8b5cf6', '#d99a00', '#0f9e8e', '#c2410c', '#3b5bdb', '#d6409f'];
+  const P_COLORS = ['#f0602b', '#1b8fd6', '#e0367a', '#2fa84f']; // one per seat
   const pc = (i) => P_COLORS[i % P_COLORS.length];
   const MAX_PLAYERS = 4;
-  const SEAT_MAX = 4; // up to this many players, show everyone's cards at once (4 = 2x2 grid)
 
   const SAVE = 'streakorbust.save.v1'; // one-phone game in progress
   const LAST = 'streakorbust.last.v1'; // summary of the most recent finished game, for the home-screen recap
@@ -25,6 +24,8 @@
   };
   const prefs = Object.assign({ names: [], count: 2, target: 200, myName: '', mode: 'local', cid: '' }, store.get(PREFS) || {});
   prefs.count = Math.min(prefs.count, MAX_PLAYERS);
+  // A saved game from before the 4-player limit can't be played any more.
+  { const old = store.get(SAVE); if (old && old.players && old.players.length > MAX_PLAYERS) store.del(SAVE); }
   prefs.target = 200; // every visit starts at the standard 200; pick 100 or Custom per game
   const debug = /[?&]debug\b/.test(location.search);
   // This phone's id in online rooms, so a dropped player gets their seat back when they reconnect.
@@ -247,15 +248,15 @@
     }
   }
 
-  // Where a player's cards live on screen: their row in table view, else their score chip.
-  const playerEl = (i) => $(`#seats .seat[data-i="${i}"] .seat-cards`) || $(`#rail .chip[data-i="${i}"]`);
+  // Where a player's cards live on screen.
+  const playerEl = (i) => $(`#seats .seat[data-i="${i}"] .seat-cards`);
 
   // Deal animation: the revealed card shrinks into that player's spot.
-  function flyToChip(card, i) {
+  function flyToSeat(card, i) {
     const from = $('#reveal .flipper');
-    const chip = playerEl(i);
-    if (!from || !chip) { hideReveal(true); return; }
-    const a = from.getBoundingClientRect(), b = chip.getBoundingClientRect();
+    const to = playerEl(i);
+    if (!from || !to) { hideReveal(true); return; }
+    const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
     const wrap = document.createElement('div');
     wrap.innerHTML = cardHTML(card);
     const el = wrap.firstChild;
@@ -446,15 +447,8 @@
   }
 
   // ---------------- rendering ----------------
-  function statusTag(p) {
-    if (p.status === 'sitout') return '<span class="tag-s sitout">SITTING OUT</span>';
-    if (p.status === 'busted') return '<span class="tag-s bust">BUST</span>';
-    if (p.sweep) return '';
-    if (p.status === 'locked') return '<span class="tag-s locked">CHILLED</span>';
-    if (p.status === 'stayed') return '<span class="tag-s closed">CLOSED</span>';
-    if (p.skipUsed) return '<span class="tag-s skip">SKIPPED</span>';
-    return '';
-  }
+  // Finished players show their status in the seat itself, so this is only for a used Skip.
+  const statusTag = (p) => (p.status === 'active' && p.skipUsed ? '<span class="tag-s skip">SKIPPED</span>' : '');
 
   // A finished player's whole seat shows how their round ended, in the same layout for every
   // status: a big icon, a big word, and the points they end the round with.
@@ -495,25 +489,8 @@
     tp.classList.toggle('hidden', cur == null);
     if (cur != null) { tp.textContent = mode !== 'local' && cur === mySeat ? 'Your turn' : `${s.players[cur].name}'s turn`; tp.style.setProperty('--pc', pc(cur)); }
 
-    // score rail
-    $('#rail').innerHTML = s.players.map((p, i) => {
-      const b = breakdown(p);
-      const cls = ['chip'];
-      if (i === cur) cls.push('turn');
-      if (i === focus) cls.push('focus');
-      if (p.status !== 'active') cls.push('out', p.status);
-      if (p.sweep) cls.push('sweep');
-      const live = s.phase === 'play' && (p.status !== 'busted' || b.score > 0) && (p.cards.length || p.status !== 'active') ? `<span class="plus">+${b.score}</span>` : '';
-      return `<button class="chip ${cls.join(' ')}" data-i="${i}" style="--pc:${pc(i)}">${i === s.dealer ? '<span class="dealer">Dealer</span>' : ''}
-        <div class="nm">${esc(p.name)}</div><div class="tot">${p.total}</div>
-        <div class="rd">${live}${statusTag(p)}${p.shields.length && p.status === 'active' ? `<span class="tag-s sc">♥${p.shields.length > 1 ? p.shields.length : ''}</span>` : ''}</div>
-        <div class="bar"><i style="width:${Math.min(100, (p.total / s.target) * 100)}%"></i></div></button>`;
-    }).join('');
-
-    // 2-3 players: everyone's hand on one screen. More: score rail plus the focused hand.
-    const railMode = s.players.length > SEAT_MAX;
-    $('#table').classList.toggle('railmode', railMode);
-    renderSeats(s, focus, cur, newId, railMode ? [focus] : null);
+    // Everyone's hand on one screen (2-3 players stacked, 4 in a 2x2 grid).
+    renderSeats(s, focus, cur, newId);
     $('#seats').classList.toggle('hasturn', cur != null);
     const fp = s.players[focus];
     setHeat(numsOf(fp), fp.status === 'active' && s.phase === 'play' && isMine(focus));
@@ -543,9 +520,8 @@
   const sideways = matchMedia('(min-width: 560px) and (max-height: 520px)');
   function layoutSeats() {
     const n = game ? game.s.players.length : 0;
-    const rail = $('#table').classList.contains('railmode');
-    $('#seats').classList.toggle('four', n === 4 || (sideways.matches && !rail && n > 0 && n < 4));
-    $('#seats').style.setProperty('--n', Math.max(1, rail ? 1 : n));
+    $('#seats').classList.toggle('four', n === 4 || (sideways.matches && n > 0));
+    $('#seats').style.setProperty('--n', Math.max(1, n));
     // Size for the tightest hand so every hand fits.
     const bodies = [...document.querySelectorAll('#seats .seat-body')];
     if (!bodies.length) return;
@@ -583,11 +559,9 @@
     });
   }
 
-  // only: player indexes to show (rail mode shows just the focused hand), or null for everyone.
-  function renderSeats(s, focus, turnP, newId, only) {
+  function renderSeats(s, focus, turnP, newId) {
     // Each hand: name/score row, number slots, then a bonus/action row with room for all 7.
     const html = s.players.map((p, i) => {
-      if (only && !only.includes(i)) return '';
       const b = breakdown(p);
       const nums = p.cards.filter((c) => c.kind === 'num');
       const cls = ['seat'];
@@ -875,7 +849,7 @@
         break;
       }
       case 'place':
-        if (dealing) flyToChip(ev.card, ev.p); else hideReveal(true);
+        if (dealing) flyToSeat(ev.card, ev.p); else hideReveal(true);
         render(s, ev.p, ev.card.id);
         if (ev.card.kind === 'num') sfx.place(numsOf(s.players[ev.p])); else sfx.bonus();
         if (ev.card.kind === 'shield') toast(`${nm(ev.p)} is holding a Lifeline`);
@@ -1587,6 +1561,7 @@
   }
 
   function startGame(names, target, deck) {
+    names = names.slice(0, MAX_PLAYERS);
     mode = 'local';
     mySeat = null;
     store.del(SAVE);
@@ -2868,13 +2843,6 @@
     clearUndo();
     act('skip');
   };
-  // Tap a score chip to peek at that player's cards.
-  $('#rail').addEventListener('click', (e) => {
-    const chip = e.target.closest('.chip');
-    if (!chip || busy || !game) return;
-    render(game.s, +chip.dataset.i);
-  });
-
   // ---------------- install app ----------------
   // Android / desktop Chrome: use the browser's own install prompt. iPhone: there's no prompt,
   // so show the two taps it takes in Safari. Hidden once the app is installed.
