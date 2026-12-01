@@ -515,13 +515,9 @@
   // Size hand cards to the screen (not the hand): pick the slot layout (2, 3, 4, 5 or 7 per row)
   // that gives the biggest number cards while leaving room for a full bonus/action row of 7.
   // Sizes depend only on the screen, so cards never change size during a round.
-  // A phone held sideways: players sit side by side in tall boxes (like the 4-player seats), with the
-  // buttons down the right edge.
-  const sideways = matchMedia('(min-width: 560px) and (max-height: 520px)');
   function layoutSeats() {
     const n = game ? game.s.players.length : 0;
-    $('#seats').classList.toggle('four', n === 4 || (sideways.matches && n > 0));
-    $('#seats').style.setProperty('--n', Math.max(1, n));
+    $('#seats').classList.toggle('four', n === 4);
     // Size for the tightest hand so every hand fits.
     const bodies = [...document.querySelectorAll('#seats .seat-body')];
     if (!bodies.length) return;
