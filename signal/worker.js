@@ -15,7 +15,7 @@ import { DASHBOARD } from './dashboard.js';
 const ALLOWED = [/^https:\/\/(www\.)?streakorbust\.com$/, /^https:\/\/([a-z0-9-]+\.)?streakorbust\.pages\.dev$/, /^capacitor:\/\/localhost$/, /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 const ID_OK = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const RELAY = new Set(['OFFER', 'ANSWER', 'CANDIDATE', 'LEAVE', 'EXPIRE']);
-const COUNTED = new Set(['local', 'online', 'test']); // 'test' is only for checking the counter: never shown
+const COUNTED = new Set(['local', 'online', 'start-local', 'start-online', 'test']); // 'test' is only for checking the counter: never shown
 // Spending guard for the relay (Cloudflare bills what it sends past 1,000 GB a month). Counting any
 // 31 days in a row covers every possible billing month. Needs the secret ANALYTICS_TOKEN.
 const STOP_BYTES = 950e9; // relay switches off here
@@ -58,9 +58,10 @@ export default {
       return room.fetch(request);
     }
 
-    // Anonymous count of finished games (see /stats): a POST whose body is just "local" or "online".
+    // Anonymous count of games (see /stats): a POST whose body is just "local" or "online" when a
+    // game finishes, or "start-local" or "start-online" when one starts.
     if (url.pathname === '/count') {
-      const kind = request.method === 'POST' && origin ? (await request.text()).slice(0, 10) : '';
+      const kind = request.method === 'POST' && origin ? (await request.text()).slice(0, 14) : '';
       if (!COUNTED.has(kind)) return new Response('Bad request', { status: 400, headers: cors });
       await env.ROOMS.get(env.ROOMS.idFromName('stats')).fetch(new Request(`https://stats/count?kind=${kind}&cc=${(request.cf && request.cf.country) || ''}`));
       return new Response('ok', { headers: cors });
@@ -166,7 +167,8 @@ export class Rooms {
     const today = new Date().toISOString().slice(0, 10);
     const day = (n) => new Date(Date.parse(today) - n * 864e5).toISOString().slice(0, 10);
     const sum = (from, to) => {
-      const o = { from, to, visits: 0, pageViews: 0, countries: {}, devices: {}, games: { onePhone: 0, online: 0, total: 0 } };
+      const o = { from, to, visits: 0, pageViews: 0, countries: {}, devices: {}, games: { onePhone: 0, online: 0, total: 0, started: 0, notFinished: 0 } };
+      let matched = 0;
       for (const [key, v] of all) {
         const [x, y] = key.split(':');
         if (x === 'visits' && y >= from && y <= to) {
@@ -175,18 +177,22 @@ export class Rooms {
           for (const k of Object.keys(v.devices)) o.devices[k] = (o.devices[k] || 0) + v.devices[k];
         } else if (x >= from && x <= to && (y === 'local' || y === 'online')) {
           o.games[y === 'local' ? 'onePhone' : 'online'] += v; o.games.total += v;
-        }
+        } else if (x >= from && x <= to && (y === 'start-local' || y === 'start-online')) o.games.started += v;
+        else if (x === 'fs' && y >= from && y <= to) matched += v;
       }
+      o.games.notFinished = Math.max(0, o.games.started - matched);
       return o;
     };
     const m = (await st.get('visitsMeta')) || {};
     const by = {};
-    const at = (d) => by[d] || (by[d] = { day: d, visits: 0, views: 0, countries: {}, devices: {}, local: 0, online: 0, games: {} });
+    const at = (d) => by[d] || (by[d] = { day: d, visits: 0, views: 0, countries: {}, devices: {}, local: 0, online: 0, started: 0, matched: 0, games: {} });
     for (const [key, v] of all) {
       const [x, y, z, k] = key.split(':');
-      if (x === 'visits') Object.assign(at(y), { visits: v.visits, views: v.views, countries: v.countries, devices: v.devices });
-      else if (x === 'gc') { const g = at(y).games; (g[z] = g[z] || { local: 0, online: 0 })[k] += v; }
+      if (x === 'fs') at(y).matched += v;
+      else if (x === 'visits') Object.assign(at(y), { visits: v.visits, views: v.views, countries: v.countries, devices: v.devices });
+      else if (x === 'gc') { const g = at(y).games; g[z] = g[z] || { local: 0, online: 0, started: 0 }; if (/^start-/.test(k)) g[z].started += v; else g[z][k] += v; }
       else if (/^\d{4}-/.test(x) && (y === 'local' || y === 'online')) at(x)[y] += v;
+      else if (/^\d{4}-/.test(x) && /^start-/.test(y || '')) { at(x).started += v; }
     }
     // every day from the first to today, with no gaps
     const first = Object.keys(by).sort()[0] || today;
@@ -194,7 +200,7 @@ export class Rooms {
     for (let t = Date.parse(first); t <= Date.parse(today); t += 864e5) daily.push(at(new Date(t).toISOString().slice(0, 10)));
     return { note: 'Visits come from Cloudflare Web Analytics (busy or older days can be rounded); one person can make several visits. Days are UTC. Games are counted from 2026-11-30.',
       week: sum(day(7), day(1)), weekBefore: sum(day(14), day(8)), today: sum(today, today), allTime: sum('2026-01-01', today),
-      relay: this.relayState(await st.get('relay')), daily, weeklyEmail: await this.weeklyState(), visitsUpdated: m.okAt ? new Date(m.okAt).toISOString() : null, visitsError: (m.error || '').replace(/[0-9a-f]{16,}/gi, '(id)') };
+      relay: this.relayState(await st.get('relay')), daily, startsFrom: (await st.get('startsFrom')) || null, weeklyEmail: await this.weeklyState(), visitsUpdated: m.okAt ? new Date(m.okAt).toISOString() : null, visitsError: (m.error || '').replace(/[0-9a-f]{16,}/gi, '(id)') };
   }
 
   // Mondays at 9 AM Mountain time: email the week's numbers. Needs the EMAIL binding and the secret
@@ -239,13 +245,14 @@ export class Rooms {
     const link = 'https://signal.streakorbust.com/stats';
     const esc = (x) => String(x).replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]));
     const subject = `Streak or Bust this week: ${many(w.visits, 'visit')}, ${many(w.games.total, 'game')} finished`;
-    const lines = [...warn, `${many(w.visits, 'visit')} (${vs(w.visits, b.visits)})`, `${many(w.games.total, 'game')} finished (${vs(w.games.total, b.games.total)}): ${w.games.onePhone} on one phone, ${w.games.online} online`, `Top countries: ${top.map(([n, v]) => `${n} ${v}`).join(', ') || 'none yet'}`, `Relay data: ${used} of 1,000 GB free`];
+    const lines = [...warn, `${many(w.visits, 'visit')} (${vs(w.visits, b.visits)})`, `${many(w.games.total, 'game')} finished (${vs(w.games.total, b.games.total)}): ${w.games.onePhone} on one phone, ${w.games.online} online`, `${many(w.games.started, 'game')} started, ${w.games.notFinished} not finished`, `Top countries: ${top.map(([n, v]) => `${n} ${v}`).join(', ') || 'none yet'}`, `Relay data: ${used} of 1,000 GB free`];
     const text = `${first ? 'Your weekly email is set up. This is the first one.\n\n' : ''}${lines.join('\n')}\n\nOpen the live dashboard: ${link}`;
     const tile = (n, l, h) => `<td style="width:50%;padding:14px 16px;background:#eef6fc;border-radius:14px;vertical-align:top;text-align:left"><div style="font-size:13px;color:#4a6279">${l}</div><div style="font-size:34px;font-weight:800;line-height:1.2">${n}</div><div style="font-size:13px;color:#6d8296">${h}</div></td>`;
     const html = `<div style="background:#e6f5fd;padding:24px 12px;font-family:-apple-system,'Segoe UI',Arial,sans-serif;color:#0f2a44"><div style="max-width:520px;margin:0 auto;background:#fff;border-radius:20px;padding:24px">`
       + `<div style="font-size:22px;font-weight:800">Streak or Bust this week</div><div style="font-size:14px;color:#6d8296;margin:2px 0 16px">${first ? 'Your weekly email is set up. This is the first one.' : `${w.from} to ${w.to}`}</div>`
       + warn.map((x) => `<div style="background:#fde7e5;color:#8c1d18;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:14px">${esc(x)}</div>`).join('')
       + `<table role="presentation" style="width:100%;border-collapse:separate;border-spacing:8px 0;margin:0 -8px"><tr>${tile(w.visits, 'Visits', vs(w.visits, b.visits))}${tile(w.games.total, 'Games finished', `${w.games.onePhone} one phone, ${w.games.online} online`)}</tr></table>`
+      + `<div style="font-size:14px;color:#4a6279;margin-top:12px;text-align:center">${many(w.games.started, 'game')} started, ${w.games.notFinished} not finished</div>`
       + `<div style="text-align:center;margin:22px 0"><a href="${link}" style="display:inline-block;background:#2a78d6;color:#fff;text-decoration:none;font-weight:700;font-size:16px;padding:13px 26px;border-radius:14px">Open the live dashboard</a></div>`
       + `<div style="font-size:15px;font-weight:700;margin-bottom:6px">Top countries</div>${top.length ? `<table role="presentation" style="width:100%;font-size:15px;border-collapse:collapse">${top.map(([n, v]) => `<tr><td style="padding:6px 0;border-bottom:1px solid #e4edf4">${esc(n)}</td><td style="padding:6px 0;border-bottom:1px solid #e4edf4;text-align:right;font-weight:700">${v}</td></tr>`).join('')}</table>` : '<div style="font-size:14px;color:#6d8296">None yet</div>'}`
       + `<div style="font-size:13px;color:#6d8296;margin-top:16px">Relay data used: ${used} of 1,000 GB free.</div></div></div>`;
@@ -305,6 +312,8 @@ export class Rooms {
       const cc = /^[A-Z0-9]{2}$/.test(url.searchParams.get('cc') || '') ? url.searchParams.get('cc') : 'XX';
       const add = async (key) => this.state.storage.put(key, ((await this.state.storage.get(key)) || 0) + 1);
       await add(`${today}:${kind}`);
+      if (kind === 'start-local' || kind === 'start-online') { if (!(await this.state.storage.get('startsFrom'))) await this.state.storage.put('startsFrom', Date.now()); }
+      else if (kind !== 'test' && (await this.state.storage.get('startsFrom'))) await add(`fs:${today}`); // finished since starts began being counted
       if (kind !== 'test') await add(`gc:${today}:${cc}:${kind}`);
       return new Response('ok');
     }

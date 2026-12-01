@@ -8,8 +8,8 @@ export const DASHBOARD = String.raw`<!doctype html>
 <title>Streak or Bust stats</title>
 <link rel="icon" type="image/png" href="https://streakorbust.com/icons/icon-192.png">
 <style>
-:root { --page: #e6f5fd; --page2: #f7fbfe; --card: #fff; --ink: #0f2a44; --ink2: #4a6279; --muted: #6d8296; --line: #e4edf4; --track: #e9f1f7; --a: #2a78d6; --b: #eb6834; --good: #0b7a4b; --goodbg: #dff5e9; --bad: #b3261e; --badbg: #fde7e5; --shadow: 0 6px 24px rgba(22, 74, 120, .08); }
-@media (prefers-color-scheme: dark) { :root { --page: #0d1721; --page2: #0d1721; --card: #16222e; --ink: #f2f7fb; --ink2: #b8c8d6; --muted: #8fa3b5; --line: #253545; --track: #223241; --a: #3987e5; --b: #d95926; --good: #6ad6a0; --goodbg: #143526; --bad: #ff9c94; --badbg: #44201d; --shadow: none; } }
+:root { --page: #e6f5fd; --page2: #f7fbfe; --card: #fff; --ink: #0f2a44; --ink2: #4a6279; --muted: #6d8296; --line: #e4edf4; --track: #e9f1f7; --a: #2a78d6; --b: #eb6834; --nf: #c3cfda; --good: #0b7a4b; --goodbg: #dff5e9; --bad: #b3261e; --badbg: #fde7e5; --shadow: 0 6px 24px rgba(22, 74, 120, .08); }
+@media (prefers-color-scheme: dark) { :root { --page: #0d1721; --page2: #0d1721; --card: #16222e; --ink: #f2f7fb; --ink2: #b8c8d6; --muted: #8fa3b5; --line: #253545; --track: #223241; --a: #3987e5; --b: #d95926; --nf: #51647a; --good: #6ad6a0; --goodbg: #143526; --bad: #ff9c94; --badbg: #44201d; --shadow: none; } }
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; background: linear-gradient(var(--page), var(--page2) 420px) no-repeat var(--page2); color: var(--ink); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
 .wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px 48px; }
@@ -24,7 +24,7 @@ h1 { font-size: 26px; line-height: 1.15; margin: 0; font-weight: 800; letter-spa
 .seg button { border: 0; background: none; color: var(--ink2); font: inherit; font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 10px; cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--a); color: #fff; }
 .seg button:focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
-.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 .card { background: var(--card); border-radius: 20px; padding: 18px 20px; box-shadow: var(--shadow); min-width: 0; }
 .lbl { font-size: 14px; font-weight: 600; color: var(--ink2); }
 .num { font-size: 42px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; margin: 4px 0 2px; }
@@ -34,7 +34,7 @@ h1 { font-size: 26px; line-height: 1.15; margin: 0; font-weight: 800; letter-spa
 .meter i { display: block; height: 100%; min-width: 4px; border-radius: 99px; background: var(--a); }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
 h2 { font-size: 17px; margin: 0 0 2px; font-weight: 700; }
-.legend { display: flex; gap: 16px; font-size: 13px; color: var(--ink2); min-height: 20px; }
+.legend { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13px; color: var(--ink2); min-height: 20px; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .key { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 .chart { position: relative; height: 170px; margin-top: 12px; display: flex; align-items: flex-end; gap: 2px; border-bottom: 1px solid var(--line); padding: 22px 0 0 34px; }
@@ -105,28 +105,31 @@ summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--ink2)
   function pick() {
     var days = data.daily;
     if (period !== 'all') days = days.slice(-Number(period));
-    var t = { visits: 0, views: 0, local: 0, online: 0, c: {}, phone: 0, other: 0 };
-    var row = function (k) { if (!/^[A-Z][A-Z0-9]$/.test(k) || k === 'XX') k = '??'; return t.c[k] || (t.c[k] = { visits: 0, local: 0, online: 0 }); };
+    var t = { visits: 0, views: 0, local: 0, online: 0, started: 0, matched: 0, c: {}, phone: 0, other: 0 };
+    var row = function (k) { if (!/^[A-Z][A-Z0-9]$/.test(k) || k === 'XX') k = '??'; return t.c[k] || (t.c[k] = { visits: 0, local: 0, online: 0, started: 0 }); };
     days.forEach(function (d) {
-      t.visits += d.visits; t.views += d.views; t.local += d.local; t.online += d.online;
+      t.visits += d.visits; t.views += d.views; t.local += d.local; t.online += d.online; t.started += d.started || 0; t.matched += d.matched || 0;
       Object.keys(d.countries).forEach(function (k) { row(k).visits += d.countries[k]; });
       var known = { local: 0, online: 0 };
-      Object.keys(d.games).forEach(function (k) { row(k).local += d.games[k].local || 0; row(k).online += d.games[k].online || 0; known.local += d.games[k].local || 0; known.online += d.games[k].online || 0; });
+      Object.keys(d.games).forEach(function (k) { row(k).local += d.games[k].local || 0; row(k).online += d.games[k].online || 0; row(k).started += d.games[k].started || 0; known.local += d.games[k].local || 0; known.online += d.games[k].online || 0; });
       if (d.local > known.local) row('??').local += d.local - known.local;
       if (d.online > known.online) row('??').online += d.online - known.online;
       Object.keys(d.devices).forEach(function (k) { if (/mobile|tablet/i.test(k)) t.phone += d.devices[k]; else t.other += d.devices[k]; });
     });
+    t.open = Math.max(0, t.started - t.matched);
     return { days: days, t: t };
   }
 
   // Over 60 days: one bar per week, so bars stay readable.
   function buckets(days) {
-    if (days.length <= 60) return days.map(function (d) { return { label: dayLabel(d.day), visits: d.visits, local: d.local, online: d.online }; });
+    if (days.length <= 60) return days.map(function (d) { return { label: dayLabel(d.day), visits: d.visits, local: d.local, online: d.online, open: Math.max(0, (d.started || 0) - (d.matched || 0)) }; });
     var out = [];
     for (var i = days.length; i > 0; i -= 7) {
       var part = days.slice(Math.max(0, i - 7), i);
-      var b = { label: dayLabel(part[0].day) + ' – ' + dayLabel(part[part.length - 1].day), visits: 0, local: 0, online: 0 };
-      part.forEach(function (d) { b.visits += d.visits; b.local += d.local; b.online += d.online; });
+      var b = { label: dayLabel(part[0].day) + ' – ' + dayLabel(part[part.length - 1].day), visits: 0, local: 0, online: 0, open: 0 };
+      var st = 0, mt = 0;
+      part.forEach(function (d) { b.visits += d.visits; b.local += d.local; b.online += d.online; st += d.started || 0; mt += d.matched || 0; });
+      b.open = Math.max(0, st - mt);
       out.unshift(b);
     }
     return out;
@@ -162,22 +165,24 @@ summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--ink2)
     var weekly = bs.length && p.days.length > 60;
     var h = '<div class="tiles">'
       + '<div class="card"><div class="lbl">Visits</div><div class="num">' + fmt(t.visits) + '</div><div class="hint">' + (t.visits ? Math.round((t.phone / Math.max(1, t.phone + t.other)) * 100) + '% on phones' : when) + '</div></div>'
+      + '<div class="card"><div class="lbl">Games started</div><div class="num">' + fmt(t.started) + '</div><div class="hint">' + (data.startsFrom ? 'counted since ' + dayLabel(new Date(data.startsFrom).toISOString().slice(0, 10)) : 'counting starts with the next game') + '</div></div>'
       + '<div class="card"><div class="lbl">Games finished</div><div class="num">' + fmt(games) + '</div><div class="hint">' + fmt(t.local) + ' one phone, ' + fmt(t.online) + ' online</div></div>'
+      + '<div class="card"><div class="lbl">Started, not finished</div><div class="num">' + fmt(t.open) + '</div><div class="hint">' + (t.started ? Math.round((t.open / t.started) * 100) + '% of games started' : 'none yet') + '</div></div>'
       + '<div class="card"><div class="lbl">Countries</div><div class="num">' + fmt(places) + '</div><div class="hint">' + (rows[0] && rows[0].k !== '??' ? 'Most from ' + esc(country(rows[0].k)) : when) + '</div></div>'
       + '<div class="card"><div class="lbl">Relay data used</div><div class="num">' + fmt(used[0]) + '<small>' + used[1] + '</small></div><div class="meter"><i style="width:' + pct + '%"></i></div><div class="hint">of 1,000 GB free, last 31 days</div></div>'
       + '</div><div class="row">'
       + '<div class="card"><h2>Visits per ' + (weekly ? 'week' : 'day') + '</h2><div class="legend"></div>' + chart(bs, [['visits', '--a']], function (b) { return plural(b.visits, 'visit'); }) + '</div>'
-      + '<div class="card"><h2>Games finished per ' + (weekly ? 'week' : 'day') + '</h2><div class="legend"><span><i class="key" style="background:var(--a)"></i>One phone</span><span><i class="key" style="background:var(--b)"></i>Online</span></div>' + chart(bs, [['online', '--b'], ['local', '--a']], function (b) { return plural(b.local, 'one-phone game') + '<br>' + plural(b.online, 'online game'); }) + '</div>'
-      + '</div><div class="card full"><h2>Top 10 countries</h2><div class="hint">Visits and finished games, ' + when + (notes.length ? ' (' + notes.join(', ') + ')' : '') + '</div><div class="scroll"><table><thead><tr><th>Country</th><th>Visits</th><th class="hide">One phone</th><th class="hide">Online</th><th>Games</th></tr></thead><tbody>'
+      + '<div class="card"><h2>Games per ' + (weekly ? 'week' : 'day') + '</h2><div class="legend"><span><i class="key" style="background:var(--a)"></i>One phone, finished</span><span><i class="key" style="background:var(--b)"></i>Online, finished</span><span><i class="key" style="background:var(--nf)"></i>Not finished</span></div>' + chart(bs, [['open', '--nf'], ['online', '--b'], ['local', '--a']], function (b) { return plural(b.local, 'one-phone game') + ' finished<br>' + plural(b.online, 'online game') + ' finished<br>' + plural(b.open, 'game') + ' not finished'; }) + '</div>'
+      + '</div><div class="card full"><h2>Top 10 countries</h2><div class="hint">Visits and games, ' + when + (notes.length ? ' (' + notes.join(', ') + ')' : '') + '</div><div class="scroll"><table><thead><tr><th>Country</th><th>Visits</th><th>Started</th><th>Finished</th><th class="hide">Not finished</th></tr></thead><tbody>'
       + (shown.length ? shown.map(function (x) {
-        return '<tr><td><span class="cty"><span class="cc">' + esc(x.k) + '</span>' + esc(country(x.k)) + '</span></td><td class="vis"><span class="bar"><div>' + (x.v.visits ? '<i style="width:' + (x.v.visits / top) * 100 + '%"></i>' : '') + '</div><b>' + n(x.v.visits) + '</b></span></td><td class="hide">' + n(x.v.local) + '</td><td class="hide">' + n(x.v.online) + '</td><td><b>' + n(x.v.local + x.v.online) + '</b></td></tr>';
+        return '<tr><td><span class="cty"><span class="cc">' + esc(x.k) + '</span>' + esc(country(x.k)) + '</span></td><td class="vis"><span class="bar"><div>' + (x.v.visits ? '<i style="width:' + (x.v.visits / top) * 100 + '%"></i>' : '') + '</div><b>' + n(x.v.visits) + '</b></span></td><td>' + n(x.v.started) + '</td><td><b>' + n(x.v.local + x.v.online) + '</b></td><td class="hide">' + n(Math.max(0, x.v.started - x.v.local - x.v.online)) + '</td></tr>';
       }).join('') : '<tr><td colspan="5" class="z">Nothing yet in this period</td></tr>') + '</tbody></table></div></div>'
       + '<div class="card full"><h2>Status</h2><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><span class="pill">✓ Server online</span>'
       + (r.allow === false ? '<span class="pill bad">✕ Relay off: ' + (r.reason === 'limit' ? 'data limit reached' : 'usage unreadable') + '</span>' : '<span class="pill">✓ Relay on</span>')
       + '<span class="pill">✓ Switches off at 950 GB, before any charge</span></div>'
-      + '<details><summary>Daily numbers</summary><div class="scroll"><table><thead><tr><th>Day</th><th>Visits</th><th>One phone</th><th>Online</th></tr></thead><tbody>'
-      + p.days.slice().reverse().slice(0, 90).map(function (d) { return '<tr><td>' + dayLabel(d.day) + '</td><td>' + n(d.visits) + '</td><td>' + n(d.local) + '</td><td>' + n(d.online) + '</td></tr>'; }).join('') + '</tbody></table></div></details></div>'
-      + '<p class="foot">Games appear as they finish. Visits update about every 5 minutes; they come from Cloudflare, which can round busy or older days, and one person can visit more than once. Days follow UTC time. Games have been counted since November 30, 2026, and a game finished without internet is not counted. Countries have been recorded for games since the same day.</p>';
+      + '<details><summary>Daily numbers</summary><div class="scroll"><table><thead><tr><th>Day</th><th>Visits</th><th>Started</th><th>One phone</th><th>Online</th></tr></thead><tbody>'
+      + p.days.slice().reverse().slice(0, 90).map(function (d) { return '<tr><td>' + dayLabel(d.day) + '</td><td>' + n(d.visits) + '</td><td>' + n(d.started) + '</td><td>' + n(d.local) + '</td><td>' + n(d.online) + '</td></tr>'; }).join('') + '</tbody></table></div></details></div>'
+      + '<p class="foot">Games appear as they start and finish. “Not finished” includes games still being played. A game saved and finished on a later day counts as finished that day. Visits update about every 5 minutes; they come from Cloudflare, which can round busy or older days, and one person can visit more than once. Days follow UTC time. Games have been counted since November 30, 2026, and a game finished without internet is not counted. Countries have been recorded for games since the same day.</p>';
     var open = document.querySelector('details[open]');
     $('#app').innerHTML = h;
     if (open) $('details').open = true;

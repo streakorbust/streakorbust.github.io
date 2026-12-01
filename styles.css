@@ -980,14 +980,53 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   #seats:not(.four) .seat-status { left: 4px; right: auto; width: 180px; height: 100%; justify-content: flex-start; }
   #seats:not(.four) .ss-txt { flex-direction: column; gap: 0; }
 }
-@media (min-width: 560px) and (max-height: 460px) {
-  #seats:not(.four) .seat-status svg { width: 24px; height: 24px; padding: 5px; }
-  #seats:not(.four) .ss-txt b { font-size: 14px; }
-  #seats:not(.four) .ss-txt span { font-size: 12px; }
+
+/* Short phones with 5+ players: tighter score boxes so names are never cut off. */
+@media (max-height: 740px) {
+  #rail .chip { padding-top: 4px; padding-bottom: 4px; min-height: 62px; flex-shrink: 0; }
+  #rail .chip .tot { font-size: 21px; }
+  #rail .chip .bar { display: none; }
+  #rail .chip .nm { flex: none; }
 }
-@media (min-width: 560px) and (max-height: 460px) {
-  #seats:not(.four) .ss-txt { flex-direction: row; gap: 7px; }
-  #seats:not(.four) .seat-status { width: 210px; }
-  #seats:not(.four) .seat-status svg { width: 20px; height: 20px; padding: 4px; }
-  #seats:not(.four) .seat.done:not(.busting) .seat-body { padding-left: 224px; }
+
+/* ---------- a phone held sideways ---------- */
+@media (min-width: 560px) and (max-height: 520px) {
+  #table.active { display: grid; grid-template-columns: minmax(0, 1fr) clamp(132px, 19vw, 184px); grid-template-rows: auto minmax(0, 1fr); }
+  #table .topbar { grid-column: 1 / -1; padding: calc(var(--safe-t) + 6px) calc(env(safe-area-inset-right, 0px) + 12px) 5px calc(env(safe-area-inset-left, 0px) + 12px); }
+  #table .tablebody { max-width: none; width: auto; margin: 0; padding: 0 0 calc(var(--safe-b) + 8px) calc(env(safe-area-inset-left, 0px) + 12px); min-height: 0; }
+  #controls { max-width: none; width: auto; margin: 0; padding: 2px calc(env(safe-area-inset-right, 0px) + 12px) calc(var(--safe-b) + 8px) 10px; grid-template-columns: 1fr; grid-template-rows: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, .8fr); grid-template-areas: "flip" "close" "skip"; }
+  #controls > button, .deckbtn { height: auto !important; min-height: 44px; }
+  .skipbtn { flex-direction: column !important; gap: 0; }
+  #table #seats.four { grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); }
+  #seats.four .seat { padding: 8px 8px 9px 13px; }
+  #rail { overflow-y: auto; }
+  #rail { width: 148px; }
+  #rail .chip { min-height: 46px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; align-items: center; column-gap: 8px; }
+  #rail .chip .nm { padding-right: 0; }
+  #rail .chip .tot { font-size: 19px; }
+  #rail .chip .rd { grid-column: 1 / -1; min-height: 14px; }
+  #rail .chip .dealer { top: auto; right: 7px; bottom: 5px; }
+  /* choosing a player: the card on the left, the players on the right */
+  #modal.picker { display: grid; grid-template-columns: minmax(0, 34%) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 4px 18px; padding: calc(var(--safe-t) + 12px) calc(env(safe-area-inset-right, 0px) + 16px) calc(var(--safe-b) + 12px) calc(env(safe-area-inset-left, 0px) + 16px); }
+  #modal.picker .pk-hero { grid-row: 1 / -1; justify-content: center; }
+  #modal.picker .pk-card { width: min(15vw, 26vh); }
+  #modal.picker h2 { font-size: 22px; }
+  #modal.picker p { font-size: 14px; }
+  #modal.picker .pick { gap: 6px; overflow-y: auto; }
+  #modal.picker .pick button { min-height: 46px; padding-top: 4px; padding-bottom: 4px; }
+  #modal.picker .pn { font-size: 18px; }
+  #modal.picker .pm { font-size: 12px; }
+  /* results: scores side by side, buttons in one row */
+  #modal.results { max-width: 760px; max-height: 100%; min-height: 0; padding: 14px 18px calc(var(--safe-b) + 14px); }
+  #modal.results h2 { font-size: 22px; }
+  #modal.results .moment { padding: 7px 12px; font-size: 14px; }
+  #modal.results .sumrows, #modal.results.final .sumrows { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); align-content: start; flex: 0 1 auto; gap: 8px; margin: 10px 0 12px; }
+  #modal.results .sumrow { padding: 8px 12px 8px 20px; }
+  #modal.results .sumrow .sn { font-size: 16px; }
+  #modal.results .sumrow .st { font-size: 24px; }
+  #modal.results .mbtns { display: flex; flex-direction: row-reverse; gap: 10px; align-items: stretch; }
+  #modal.results .mbtns .btn { flex: 1 1 0; margin: 0; min-height: 48px; height: auto; }
+  #toast, #waitNote { bottom: calc(var(--safe-b) + 18px); }
+  #undo { bottom: calc(var(--safe-b) + 18px); }
+  #stamp, #pop { top: 50%; }
 }

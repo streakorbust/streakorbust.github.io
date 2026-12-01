@@ -538,7 +538,14 @@
   // Size hand cards to the screen (not the hand): pick the slot layout (2, 3, 4, 5 or 7 per row)
   // that gives the biggest number cards while leaving room for a full bonus/action row of 7.
   // Sizes depend only on the screen, so cards never change size during a round.
+  // A phone held sideways: players sit side by side in tall boxes (like the 4-player seats), with the
+  // buttons down the right edge.
+  const sideways = matchMedia('(min-width: 560px) and (max-height: 520px)');
   function layoutSeats() {
+    const n = game ? game.s.players.length : 0;
+    const rail = $('#table').classList.contains('railmode');
+    $('#seats').classList.toggle('four', n === 4 || (sideways.matches && !rail && n > 0 && n < 4));
+    $('#seats').style.setProperty('--n', Math.max(1, rail ? 1 : n));
     // Size for the tightest hand so every hand fits.
     const bodies = [...document.querySelectorAll('#seats .seat-body')];
     if (!bodies.length) return;
@@ -579,7 +586,6 @@
   // only: player indexes to show (rail mode shows just the focused hand), or null for everyone.
   function renderSeats(s, focus, turnP, newId, only) {
     // Each hand: name/score row, number slots, then a bonus/action row with room for all 7.
-    $('#seats').classList.toggle('four', s.players.length === 4);
     const html = s.players.map((p, i) => {
       if (only && !only.includes(i)) return '';
       const b = breakdown(p);
@@ -1021,7 +1027,7 @@
         // Off the table (went to the menu): skip the animation but still count badges/highlights.
         if ($('#table').classList.contains('active')) await play(ev); else react(ev);
       }
-    } catch (e) { console.error(e); }
+    } catch (e) { console.error(e); hideReveal(false); }
     busy = false;
     dealing = false;
     settle();
@@ -1032,7 +1038,7 @@
     const a = s.awaiting;
     if (a && a.p != null) focusP = a.p;
     render(s, focusP);
-    if (s.phase === 'over' && !X().recorded) { X().recorded = true; recordLastGame(s); countFinished(); }
+    if (s.phase === 'over' && !X().recorded) { X().recorded = true; recordLastGame(s); countGame(false); }
     if (mode === 'local') store.set(SAVE, s); else if (mode === 'host') { saveHosted(); hostWatch(); }
     else if (mode === 'guest' && s.phase === 'over') store.del(ROOM); // finished: nothing left to rejoin
     // Left for the home screen while animations were finishing: keep the save, but don't pop
@@ -1529,11 +1535,11 @@
   }
 
   // ---------------- last game recap ----------------
-  // Adds one to our anonymous count of finished games: just "one-phone" or "online", nothing else.
+  // Adds one to our anonymous count of started or finished games: just "one-phone" or "online", nothing else.
   // Online, only the phone running the game counts it. Test mode and local copies never count.
-  function countFinished() {
+  function countGame(started) {
     if (mode === 'guest' || debug || (!NATIVE && /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) return;
-    try { fetch('https://signal.streakorbust.com/count', { method: 'POST', body: mode === 'host' ? 'online' : 'local', keepalive: true, mode: 'cors', credentials: 'omit' }).catch(() => {}); } catch (e) { /* offline: not counted */ }
+    try { fetch('https://signal.streakorbust.com/count', { method: 'POST', body: (started ? 'start-' : '') + (mode === 'host' ? 'online' : 'local'), keepalive: true, mode: 'cors', credentials: 'omit' }).catch(() => {}); } catch (e) { /* offline: not counted */ }
   }
   function recordLastGame(s) {
     store.set(LAST, {
@@ -1596,6 +1602,7 @@
     keepAwake();
     game.startRound();
     store.set(SAVE, game.s); // saved from the first moment, even if you leave during the deal
+    countGame(true);
     pump();
   }
 
@@ -2192,6 +2199,7 @@
     game.startRound();
     broadcastEvents();
     saveHosted();
+    countGame(true);
     pump();
   }
 
