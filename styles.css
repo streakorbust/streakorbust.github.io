@@ -897,24 +897,24 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 
 /* ---------- how a player's round ended ---------- */
-/* The whole seat fills with one rich color (fades in behind the hand). Every card stays at full
-   brightness, and the icon, word, and points sit below the hand. Same look for every status. */
-.seat::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; background: var(--sg, none); opacity: 0; transition: opacity .4s ease; pointer-events: none; z-index: 0; }
+/* Clean and light: the seat takes a soft wash of the status color with a fine outline, and the icon,
+   word, and points sit in one quiet line below the hand. --sc is the status color, --sw its wash, and
+   --sb its outline. */
+.st-closed { --sc: #148653; --sw: #d5f5e3; --sb: #a9e3c3; }
+.st-chilled { --sc: #2f68cf; --sw: #dceaff; --sb: #b2cffb; }
+.st-bust { --sc: #cf3347; --sw: #ffe1e4; --sb: #f8bcc3; }
+.st-sitout { --sc: #5d7186; --sw: #e6edf4; --sb: #c8d5e1; }
+.st-skip { --sc: #566c94; --sw: #e6ecf8; --sb: #c6d2ea; }
+.seat::after { content: ""; position: absolute; inset: -1.5px; border-radius: inherit; background: linear-gradient(180deg, #fff, var(--sw, #fff)); box-shadow: inset 0 0 0 1.5px var(--sb, transparent); opacity: 0; transition: opacity .4s ease; pointer-events: none; z-index: 0; }
 .seat.done::after { opacity: 1; }
 .seat-head, .seat-body { position: relative; z-index: 1; }
-.st-closed { --sg: radial-gradient(120% 130% at 15% 0%, #2cc583, #12875a 70%); }
-.st-chilled { --sg: radial-gradient(120% 130% at 15% 0%, #67a8f7, #2b56c6 70%); }
-.st-bust { --sg: radial-gradient(120% 130% at 15% 0%, #f2606d, #b4203b 70%); }
-.st-sitout { --sg: radial-gradient(120% 130% at 15% 0%, #90a2b5, #56687b 70%); }
 .seat.done { border-color: transparent; }
 #seats.hasturn .seat.done:not(.turn) { opacity: 1; filter: none; }
-.seat.done::before { background: rgba(255, 255, 255, .65); z-index: 1; }
-.seat.done .seat-name { color: #fff; }
+.seat.done::before { z-index: 1; }
 .seat.done .seat-rd { visibility: hidden; }
-.seat.done .seat-tot { background: rgba(255, 255, 255, .92); }
 /* The status has its own strip at the bottom of the box: same spot for every status and any hand.
    --sh is the strip's height. The hand and its bonus cards share the space above it. */
-.seat { --sh: 46px; }
+.seat { --sh: 34px; }
 .seat.done:not(.busting) .seat-body { flex-flow: row wrap; justify-content: center; align-content: center; gap: 6px; padding-bottom: calc(var(--sh) + 6px); }
 .seat.done:not(.busting) .seat-body { margin-left: -4px; }
 .seat.done.fitting .seat-body { align-content: flex-start; }
@@ -922,70 +922,72 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .seat.done:not(.busting) .slot, .seat.done:not(.busting) .xhint { display: none; }
 .seat.done:not(.busting) .seat-body .card, .seat.done:not(.busting) .seat-body .slot { width: var(--dw, 32px); flex: none; }
 /* Nobody's cards to show (they sat out before the deal): faint empty spots instead. */
-.seat.done.nocards:not(.busting) .slot { display: block; opacity: .16; }
+.seat.done.nocards:not(.busting) .slot { display: block; opacity: .55; }
 .seat.done .seat-cards .card { filter: none; }
-.seat-status { position: absolute; left: 0; right: 0; bottom: 0; height: var(--sh); display: flex; align-items: center; justify-content: center; gap: 12px; color: #fff; pointer-events: none; animation: statusIn .35s cubic-bezier(.2, .9, .3, 1.2); }
-.seat-status svg { flex: none; width: 46px; height: 46px; padding: 9px; border-radius: 50%; background: rgba(255, 255, 255, .2); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .4), 0 6px 16px rgba(0, 0, 0, .16);
-  fill: none; stroke: currentColor; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; box-sizing: border-box; }
-.ss-txt { display: flex; flex-direction: column; gap: 1px; text-shadow: 0 2px 10px rgba(0, 0, 0, .28); }
-.ss-txt b { font-size: 22px; font-weight: 900; letter-spacing: .05em; text-transform: uppercase; line-height: 1.05; white-space: nowrap; }
-.ss-txt span { font-size: 16px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
-@keyframes statusIn { from { transform: scale(.85); opacity: 0; } }
-/* Let the bust pop play out before the red fills in. */
+.seat-status { position: absolute; left: 0; right: 0; bottom: 0; height: var(--sh); display: flex; align-items: center; justify-content: center; gap: 9px; color: var(--sc); pointer-events: none; animation: statusIn .35s ease-out; }
+.seat-status svg { flex: none; width: 28px; height: 28px; padding: 6px; border-radius: 50%; background: var(--sc); color: #fff;
+  fill: none; stroke: currentColor; stroke-width: 3.8; stroke-linecap: round; stroke-linejoin: round; box-sizing: border-box; }
+.ss-txt { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.ss-txt b { font-size: 17px; font-weight: 700; letter-spacing: -.01em; line-height: 1.15; white-space: nowrap; }
+.ss-txt span { font-size: 15px; font-weight: 500; line-height: 1.15; color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+@keyframes statusIn { from { transform: translateY(5px); opacity: 0; } }
+/* Let the bust pop play out before the wash fades in. */
 .seat.busting::after { opacity: 0; }
 .seat.busting .seat-status { display: none; }
-.seat.busting .seat-name { color: var(--pc); }
 /* Four players: narrow seats, so everything is slimmer and the name and total share one row. */
 #seats.four .seat.done:not(.busting) .seat-head { flex-wrap: nowrap; }
 #seats.four .seat.done:not(.busting) .seat-name { flex: 1 1 0; }
 #seats.four .seat.done:not(.busting) .seat-score { flex: none; }
 #seats.four .seat.done:not(.busting) .seat-rd { display: none; }
-#seats.four .seat { --sh: 38px; }
+#seats.four .seat { --sh: 34px; }
 #seats.four .seat-status { gap: 8px; }
-#seats.four .seat-status svg { width: 36px; height: 36px; padding: 7px; }
-#seats.four .ss-txt b { font-size: 16px; letter-spacing: .03em; }
-#seats.four .ss-txt span { font-size: 14px; }
-#seats.four .st-sitout .ss-txt b { font-size: 12.5px; letter-spacing: 0; }
+#seats.four .ss-txt { flex-direction: column; align-items: flex-start; gap: 0; }
+#seats.four .ss-txt b { font-size: 15px; }
+#seats.four .ss-txt span { font-size: 13px; }
 /* Short seats (3 players on a small phone): a slimmer status line leaves more room for the cards. */
 @media (max-height: 740px) {
-  #seats:not(.four) .seat { --sh: 38px; }
-  #seats:not(.four) .seat-status svg { width: 38px; height: 38px; padding: 7px; }
-  #seats:not(.four) .ss-txt b { font-size: 18px; }
+  #seats:not(.four) .seat { --sh: 28px; }
+  #seats:not(.four) .seat-status svg { width: 25px; height: 25px; padding: 5px; }
+  #seats:not(.four) .ss-txt b { font-size: 16px; }
   #seats:not(.four) .ss-txt span { font-size: 14px; }
 }
 
 /* ---------- online pop-ups: closed, skipped, busted, chilled, sitting out ---------- */
-.st-skip { --sg: radial-gradient(120% 130% at 15% 0%, #8fa3c4, #51658a 70%); }
-#pop { position: fixed; left: 50%; top: 42%; z-index: 45; display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 32px); width: max-content; box-sizing: border-box;
-  padding: 16px 24px 16px 18px; border-radius: 24px; background: var(--sg); color: #fff; border: 3px solid #fff;
-  box-shadow: 0 18px 50px rgba(10, 25, 50, .38); transform: translate(-50%, -50%) scale(.8); opacity: 0; pointer-events: none; }
+#pop { position: fixed; left: 50%; top: 42%; z-index: 45; display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 40px); width: max-content; box-sizing: border-box;
+  padding: 14px 22px 14px 14px; border-radius: 22px; background: linear-gradient(180deg, #fff 20%, var(--sw, #fff)); color: var(--sc); border: 1.5px solid var(--sb, #fff);
+  box-shadow: 0 2px 6px rgba(15, 42, 68, .06), 0 18px 44px rgba(15, 42, 68, .2); transform: translate(-50%, -50%) scale(.94); opacity: 0; pointer-events: none; }
 #pop.show { animation: popIn 1.9s cubic-bezier(.2, .8, .3, 1) forwards; }
-#pop svg { flex: none; width: 54px; height: 54px; padding: 10px; border-radius: 50%; box-sizing: border-box; background: rgba(255, 255, 255, .2); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .4);
+#pop svg { flex: none; width: 46px; height: 46px; padding: 10px; border-radius: 50%; box-sizing: border-box; background: var(--sc); color: #fff;
   fill: none; stroke: currentColor; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
-#pop .ss-txt { min-width: 0; }
-#pop .ss-txt b { font-size: 22px; letter-spacing: 0; text-transform: none; white-space: normal; overflow-wrap: anywhere; }
-#pop .ss-txt span { font-size: 16px; white-space: normal; }
+#pop .ss-txt { flex-direction: column; align-items: flex-start; gap: 2px; }
+#pop .ss-txt b { font-size: 19px; color: var(--ink); white-space: normal; overflow-wrap: anywhere; }
+#pop .ss-txt span { font-size: 15px; white-space: normal; }
 @keyframes popIn {
-  0% { transform: translate(-50%, -50%) scale(.75); opacity: 0; }
-  10% { transform: translate(-50%, -50%) scale(1.05); opacity: 1; }
-  16%, 80% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
-  100% { transform: translate(-50%, -62%) scale(.97); opacity: 0; }
+  0% { transform: translate(-50%, -46%) scale(.96); opacity: 0; }
+  11%, 82% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -54%) scale(.99); opacity: 0; }
 }
 @media (max-width: 345px) {
   #seats.four .seat-status { gap: 6px; }
-  #seats.four .seat-status svg { width: 28px; height: 28px; padding: 5px; }
-  #seats.four .ss-txt b { font-size: 13.5px; }
+  #seats.four .seat-status svg { width: 25px; height: 25px; padding: 5px; }
+  #seats.four .ss-txt b { font-size: 14px; }
   #seats.four .ss-txt span { font-size: 12.5px; }
-  #seats.four .st-sitout .ss-txt b { font-size: 10.5px; }
 }
 /* Wide, short screens (a phone held sideways): the fixed spot is the left side of the box, so the
    cards keep the full height. */
 @media (min-width: 560px) and (max-height: 700px) {
-  #seats:not(.four) .seat.done:not(.busting) .seat-body { padding: 0 0 0 212px; justify-content: flex-start; }
-  #seats:not(.four) .seat-status { left: 8px; right: auto; width: 196px; height: 100%; justify-content: flex-start; }
+  #seats:not(.four) .seat.done:not(.busting) .seat-body { padding: 0 0 0 190px; justify-content: flex-start; }
+  #seats:not(.four) .seat-status { left: 4px; right: auto; width: 180px; height: 100%; justify-content: flex-start; }
+  #seats:not(.four) .ss-txt { flex-direction: column; gap: 0; }
 }
 @media (min-width: 560px) and (max-height: 460px) {
-  #seats:not(.four) .seat-status svg { width: 28px; height: 28px; padding: 5px; }
+  #seats:not(.four) .seat-status svg { width: 24px; height: 24px; padding: 5px; }
   #seats:not(.four) .ss-txt b { font-size: 14px; }
   #seats:not(.four) .ss-txt span { font-size: 12px; }
+}
+@media (min-width: 560px) and (max-height: 460px) {
+  #seats:not(.four) .ss-txt { flex-direction: row; gap: 7px; }
+  #seats:not(.four) .seat-status { width: 210px; }
+  #seats:not(.four) .seat-status svg { width: 20px; height: 20px; padding: 4px; }
+  #seats:not(.four) .seat.done:not(.busting) .seat-body { padding-left: 224px; }
 }
