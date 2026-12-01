@@ -2892,6 +2892,14 @@
   // Android / desktop Chrome: use the browser's own install prompt. iPhone: there's no prompt,
   // so show the two taps it takes in Safari. Hidden once the app is installed.
   const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  // Saved to the home screen: stay upright. The manifest asks for this too; some phones only listen to
+  // one or the other, and iPhones may follow neither (the game then just turns).
+  function keepUpright() {
+    if (!installed() || !matchMedia('(pointer: coarse)').matches || !screen.orientation || !screen.orientation.lock) return;
+    try { const p = screen.orientation.lock('portrait'); if (p && p.catch) p.catch(() => {}); } catch (e) { /* not allowed here */ }
+  }
+  keepUpright();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) keepUpright(); });
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let installEvt = null;
   const isPhone = isIOS || matchMedia('(pointer: coarse)').matches;
