@@ -784,7 +784,7 @@
     const el = $('#tip');
     tipShown = key;
     el.innerHTML = `<div class="tip-txt">${TIPS[key]}</div><div class="tip-btns"><button type="button" class="tip-ok">Got it</button><button type="button" class="tip-skip">Skip tips</button></div>`;
-    const r = anchor ? anchor.getBoundingClientRect() : null;
+    const r = anchor && !sideways.matches ? anchor.getBoundingClientRect() : null; // sideways: at the top
     el.style.top = '';
     el.style.bottom = r ? `${Math.max(12, window.innerHeight - r.top + 10)}px` : '';
     el.classList.toggle('mid', !r);
@@ -2826,6 +2826,21 @@
 
   // One tap flips.
   $('#btnFlip').addEventListener('click', doFlip);
+  // Phones sometimes drop the click after a tap (for example, right after turning the screen), so act
+  // on the finger lifting instead. preventDefault stops the normal click from counting twice.
+  ['#btnFlip', '#btnClose', '#btnSkip'].forEach((q) => {
+    const b = $(q);
+    let at = null;
+    b.addEventListener('touchstart', (e) => { const p = e.changedTouches[0]; at = e.touches.length === 1 ? { x: p.clientX, y: p.clientY, t: Date.now() } : null; }, { passive: true });
+    b.addEventListener('touchcancel', () => { at = null; }, { passive: true });
+    b.addEventListener('touchend', (e) => {
+      const p = e.changedTouches[0], s = at;
+      at = null;
+      if (!s || Date.now() - s.t > 900 || Math.hypot(p.clientX - s.x, p.clientY - s.y) > 24) return;
+      e.preventDefault();
+      b.click();
+    });
+  });
 
   $('#btnClose').onclick = () => {
     if (!canAct()) return;
@@ -2851,6 +2866,7 @@
     const run = ++turnRun, t0 = Date.now();
     let last = '', same = 0;
     document.documentElement.classList.add('turning');
+    hideTip(); // it was pointing at where a button used to be
     const step = () => {
       if (run !== turnRun) return;
       scrollTo(0, 0); // iPhones can leave the page nudged after a turn
@@ -2859,8 +2875,15 @@
       const now = [innerWidth, innerHeight, b.width, b.height].join();
       same = now === last ? same + 1 : 0;
       last = now;
-      if ((same >= 3 && Date.now() - t0 > 160) || Date.now() - t0 > 900) document.documentElement.classList.remove('turning');
-      else setTimeout(step, 50);
+      if ((same >= 3 && Date.now() - t0 > 160) || Date.now() - t0 > 900) {
+        if (onTable() && !busy) {
+          // Redraw once from scratch, so what's on screen and where taps land can't disagree.
+          const app = $('#app');
+          if ($('#modalWrap').classList.contains('hidden')) { app.style.display = 'none'; void app.offsetHeight; app.style.display = ''; }
+          render(game.s, focusP);
+        }
+        document.documentElement.classList.remove('turning');
+      } else setTimeout(step, 50);
     };
     step();
     [400, 900, 1500].forEach((ms) => setTimeout(() => { if (run === turnRun) relayout(); }, ms));

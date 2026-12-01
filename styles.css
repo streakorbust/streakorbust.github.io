@@ -44,6 +44,11 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .hidden { display: none !important; }
 
 #app { position: fixed; inset: 0; }
+/* Upright in a phone's browser: stay above the spot where the browser's bottom bar appears. With the
+   bar tucked away (as after turning the phone), taps down there only bring the bar back. */
+@supports (height: 100svh) {
+  @media (orientation: portrait) and (pointer: coarse) { #app { bottom: auto; height: 100svh; } #app #modalWrap { bottom: auto; height: 100svh; } }
+}
 .screen { position: absolute; inset: 0; display: none; flex-direction: column; }
 .screen.active { display: flex; }
 
