@@ -310,7 +310,9 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 /* 6 and 9 are underlined so they read correctly upside down. */
 .card.num.u69 .big, .card.num.u69 .corner { text-decoration: underline; text-decoration-thickness: .08em; text-underline-offset: .08em; }
 .seat-extras { align-items: center; }
-.xhint { font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: color-mix(in srgb, var(--pc) 45%, #9fb0bf); }
+.xhint { flex: 1 1 auto; min-width: 0; text-align: center; white-space: nowrap; font-size: 12.5px; font-weight: 500; letter-spacing: 0; color: color-mix(in srgb, var(--pc) 45%, #8ea1b2); }
+#seats.four .xhint { font-size: 11.5px; }
+@media (max-width: 345px) { #seats.four .xhint { font-size: 10.5px; letter-spacing: -.01em; } }
 
 /* ---------- whose turn ---------- */
 .topbar { position: relative; }
@@ -423,7 +425,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 /* ---------- tighter chrome around the hands so the cards get the space ---------- */
 #seats { gap: 8px; }
 .seat { padding: 10px 11px 11px 15px; gap: 6px; }
-.seat-body { gap: 6px; }
+.seat-body { gap: 6px; margin-left: -4px; }
 #controls { padding-top: 8px; }
 
 /* ---------- continue saved game: a big card at the top of setup ---------- */
@@ -892,7 +894,6 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
    --sh is the strip's height. The hand and its bonus cards share the space above it. */
 .seat { --sh: 34px; }
 .seat.done:not(.busting) .seat-body { flex-flow: row wrap; justify-content: center; align-content: center; gap: 6px; padding-bottom: calc(var(--sh) + 6px); }
-.seat.done:not(.busting) .seat-body { margin-left: -4px; }
 .seat.done.fitting .seat-body { align-content: flex-start; }
 .seat.done:not(.busting) .seat-cards, .seat.done:not(.busting) .seat-extras { display: contents; }
 .seat.done:not(.busting) .slot, .seat.done:not(.busting) .xhint { display: none; }
@@ -1004,3 +1005,5 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #seats, #controls { transition: opacity .2s ease; }
 .turning #seats, .turning #controls { opacity: 0; transition: none; }
 .turning #seats *, .turning #controls * { transition: none !important; }
+@media (min-width: 560px) and (max-width: 760px) and (max-height: 520px) { #seats.four .xhint { font-size: 10px; letter-spacing: -.02em; } }
+@media (min-width: 560px) and (max-width: 640px) and (max-height: 520px) { #seats.four .xhint { white-space: normal; line-height: 1.15; } }
