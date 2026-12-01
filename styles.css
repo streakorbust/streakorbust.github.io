@@ -308,7 +308,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .seat-cards > * { width: var(--cw, 40px); flex: none; }
 .seat-cards .card.new, .seat-extras .card.new { animation: dropin .28s ease-out; }
 .slot { aspect-ratio: 5 / 7; border-radius: 10%/7.2%; background: color-mix(in srgb, var(--pc) 7%, #f3f7fa); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pc) 12%, transparent); }
-.seat-extras { display: flex; gap: 6px; justify-content: center; min-height: calc(var(--xw, 32px) * 1.4); }
+.seat-extras { display: flex; flex-wrap: wrap; align-content: center; gap: 6px; justify-content: center; min-height: calc(var(--xw, 32px) * 1.4); }
 .seat-extras .card { width: var(--xw, 32px); }
 /* 4+ players: the hand panel is narrow, so the name gets its own line above the score. */
 
@@ -1012,3 +1012,25 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .turning #seats *, .turning #controls * { transition: none !important; }
 @media (min-width: 560px) and (max-width: 760px) and (max-height: 520px) { #seats.four .xhint { font-size: 10px; letter-spacing: -.02em; } }
 @media (min-width: 560px) and (max-width: 640px) and (max-height: 520px) { #seats.four .xhint { white-space: normal; line-height: 1.15; } }
+/* The smallest phones, upright in a browser: slimmer buttons leave room for the cards. */
+@media (max-height: 500px) and (orientation: portrait) {
+  #controls { gap: 6px; padding-top: 5px; padding-bottom: calc(var(--safe-b) + 6px); }
+  #controls > button { height: 42px; }
+  .deckbtn { height: 50px !important; }
+}
+/* Very short screens: the results drop the extras so the button never needs a scroll. */
+@media (min-width: 560px) and (max-height: 345px) {
+  #modal.results > p, #modal.results .moment { display: none; }
+  #modal.results { padding-top: 8px; padding-bottom: calc(var(--safe-b) + 8px); }
+  #modal.results .sumrows, #modal.results.final .sumrows, #modal.results.many .sumrows, #modal.results.many.final .sumrows { margin: 6px 0 7px; gap: 5px; }
+  #modal.results #mNext { min-height: 44px; }
+}
+@media (max-height: 500px) and (orientation: portrait) {
+  #modal.results > p, #modal.results .moment, #modal.results .sumrow .sb, #modal.results .achflow, #modal.results h3 { display: none; }
+  #modal.results .sumrow { padding-top: 4px; padding-bottom: 5px; }
+  #modal.results { padding-top: 12px; padding-bottom: calc(var(--safe-b) + 10px); }
+  #modal.picker { gap: 6px; padding-top: calc(var(--safe-t) + 10px); padding-bottom: calc(var(--safe-b) + 10px); }
+  #modal.picker .pk-card { display: none; }
+  #modal.picker .pick { gap: 6px; }
+  #modal.picker .pick button { min-height: 58px; padding-top: 6px; padding-bottom: 6px; }
+}

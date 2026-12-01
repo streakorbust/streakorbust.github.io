@@ -535,11 +535,17 @@
       // Reserve a bonus/action row at least ~55% of a number card's size; all 7 must fit across.
       const byHeight = (H - rowGap - (rows - 1) * g) / (1.4 * (rows + 0.55));
       const cw = Math.floor(Math.min(byWidth, byHeight, 110));
-      if (!best || cw > best.cw) best = { cols, cw, rows };
+      // Bonus/action cards take the height that's left: all 7 across, or two rows (4 and 3) in narrow
+      // boxes where that makes them bigger.
+      const left = H - rowGap - (rows * cw * 1.4 + (rows - 1) * g);
+      const one = Math.min((W - 6 * g) / 7, left / 1.4, cw);
+      const two = Math.min((W - 3 * g) / 4, (left - g) / 2.8, cw * 0.8);
+      const xw = Math.floor(Math.max(one, two));
+      // Biggest number cards win, as long as the bonus cards are still big enough to read.
+      const ok = Math.min(xw, 15);
+      if (!best || ok > best.ok + 2 || (ok >= best.ok - 2 && cw > best.cw)) best = { cols, cw, rows, xw, ok };
     }
-    // Bonus/action cards then take whatever height is left, as long as all 7 still fit across.
-    const numsH = best.rows * best.cw * 1.4 + (best.rows - 1) * g;
-    const xw = Math.floor(Math.min((W - 6 * g) / 7, (H - rowGap - numsH) / 1.4, best.cw));
+    const xw = best.xw;
     const seats = $('#seats');
     seats.style.setProperty('--cols', best.cols);
     seats.style.setProperty('--cw', best.cw + 'px');
@@ -551,7 +557,7 @@
       const cards = [...body.querySelectorAll('.card, .slot')].filter((c) => c.offsetParent);
       const room = body.clientHeight - parseFloat(getComputedStyle(body).paddingBottom);
       seat.classList.add('fitting');
-      for (let w = best.cw; w >= 14; w -= 2) {
+      for (let w = best.cw; w >= 8; w -= w > 16 ? 2 : 1) {
         seat.style.setProperty('--dw', w + 'px');
         if (cards.every((c) => c.offsetTop + c.offsetHeight <= room)) break;
       }
