@@ -515,9 +515,13 @@
   // Size hand cards to the screen (not the hand): pick the slot layout (2, 3, 4, 5 or 7 per row)
   // that gives the biggest number cards while leaving room for a full bonus/action row of 7.
   // Sizes depend only on the screen, so cards never change size during a round.
+  // A phone held sideways: players sit side by side in tall boxes (like the 4-player seats), with the
+  // buttons down the right edge.
+  const sideways = matchMedia('(min-width: 560px) and (max-height: 520px)');
   function layoutSeats() {
     const n = game ? game.s.players.length : 0;
-    $('#seats').classList.toggle('four', n === 4);
+    $('#seats').classList.toggle('four', n === 4 || (sideways.matches && n > 0));
+    $('#seats').style.setProperty('--n', Math.max(1, n));
     // Size for the tightest hand so every hand fits.
     const bodies = [...document.querySelectorAll('#seats .seat-body')];
     if (!bodies.length) return;
@@ -2833,22 +2837,52 @@
     pump();
   };
   $('#undo').onclick = doUndo;
-  addEventListener('resize', () => { if (game && $('#table').classList.contains('active')) layoutSeats(); });
-
-  // Phones and tablets are played upright; computers can use any window shape. It goes by how the
-  // device itself is held, so an open keyboard (a short, wide page) doesn't count as turned, and
-  // nearly square folding phones are left alone.
-  const touchFirst = matchMedia('(pointer: coarse)');
-  function checkUpright() {
-    const o = screen.orientation && screen.orientation.type;
-    const side = o ? o.startsWith('landscape') : typeof window.orientation === 'number' ? Math.abs(window.orientation) === 90 : innerWidth > innerHeight;
-    const long = Math.max(screen.width, screen.height), short = Math.min(screen.width, screen.height);
-    document.documentElement.classList.toggle('turnme', touchFirst.matches && side && innerWidth > innerHeight && long / short > 1.25);
-    $('#uprightMsg').textContent = `Turn your ${short >= 600 ? 'tablet' : 'phone'} upright`;
+  // Turning the phone or tablet, or resizing the window. Phones report a turn before the page has its
+  // final size, so hide the hands for a moment, measure until the size holds still, then fade back in.
+  // Anything that changes the table's size later is caught too, so it never stays half-turned.
+  const onTable = () => game && $('#table').classList.contains('active');
+  function relayout() {
+    if (onTable()) layoutSeats();
+    const m = $('#modal');
+    if (m.classList.contains('final')) { m.classList.remove('tight', 'tighter', 'tightest'); fitFinal(m); }
   }
-  ['resize', 'orientationchange'].forEach((n) => addEventListener(n, checkUpright));
-  if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', checkUpright);
-  checkUpright();
+  let wide = innerWidth > innerHeight, turnRun = 0;
+  function turned() {
+    const run = ++turnRun, t0 = Date.now();
+    let last = '', same = 0;
+    document.documentElement.classList.add('turning');
+    const step = () => {
+      if (run !== turnRun) return;
+      scrollTo(0, 0); // iPhones can leave the page nudged after a turn
+      relayout();
+      const b = $('#app').getBoundingClientRect();
+      const now = [innerWidth, innerHeight, b.width, b.height].join();
+      same = now === last ? same + 1 : 0;
+      last = now;
+      if ((same >= 3 && Date.now() - t0 > 160) || Date.now() - t0 > 900) document.documentElement.classList.remove('turning');
+      else setTimeout(step, 50);
+    };
+    step();
+    [400, 900, 1500].forEach((ms) => setTimeout(() => { if (run === turnRun) relayout(); }, ms));
+  }
+  function sized() {
+    const w = innerWidth > innerHeight;
+    if (w !== wide && matchMedia('(pointer: coarse)').matches) { wide = w; turned(); return; }
+    wide = w;
+    relayout();
+  }
+  addEventListener('resize', sized);
+  addEventListener('orientationchange', turned);
+  if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', turned);
+  if (sideways.addEventListener) sideways.addEventListener('change', relayout);
+  if (window.ResizeObserver) {
+    let queued = false;
+    new ResizeObserver(() => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; if (onTable()) layoutSeats(); });
+    }).observe($('#stage'));
+  }
   $('#btnSkip').onclick = () => {
     if (!canAct() || !game.canSkip(game.s.awaiting.p)) return;
     clearUndo();
