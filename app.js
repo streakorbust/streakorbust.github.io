@@ -2834,6 +2834,21 @@
   };
   $('#undo').onclick = doUndo;
   addEventListener('resize', () => { if (game && $('#table').classList.contains('active')) layoutSeats(); });
+
+  // Phones and tablets are played upright; computers can use any window shape. It goes by how the
+  // device itself is held, so an open keyboard (a short, wide page) doesn't count as turned, and
+  // nearly square folding phones are left alone.
+  const touchFirst = matchMedia('(pointer: coarse)');
+  function checkUpright() {
+    const o = screen.orientation && screen.orientation.type;
+    const side = o ? o.startsWith('landscape') : typeof window.orientation === 'number' ? Math.abs(window.orientation) === 90 : innerWidth > innerHeight;
+    const long = Math.max(screen.width, screen.height), short = Math.min(screen.width, screen.height);
+    document.documentElement.classList.toggle('turnme', touchFirst.matches && side && innerWidth > innerHeight && long / short > 1.25);
+    $('#uprightMsg').textContent = `Turn your ${short >= 600 ? 'tablet' : 'phone'} upright`;
+  }
+  ['resize', 'orientationchange'].forEach((n) => addEventListener(n, checkUpright));
+  if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', checkUpright);
+  checkUpright();
   $('#btnSkip').onclick = () => {
     if (!canAct() || !game.canSkip(game.s.awaiting.p)) return;
     clearUndo();

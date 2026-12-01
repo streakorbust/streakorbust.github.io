@@ -967,13 +967,11 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   #seats:not(.four) .seat.done:not(.busting) .seat-body { padding-left: 224px; }
 }
 
-/* ---------- phones stay upright ---------- */
+/* ---------- phones and tablets stay upright (app.js sets .turnme); computers can be any shape ---------- */
 #upright { display: none; }
-@media (orientation: landscape) and (max-height: 520px) and (min-width: 480px) and (pointer: coarse) {
-  #upright { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; text-align: center; background: linear-gradient(var(--sky1), var(--sky3)); color: var(--ink); }
-  #upright svg { width: 74px; height: 74px; fill: none; stroke: var(--brand); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; animation: uprightTurn 2.4s ease-in-out infinite; }
-  #upright b { font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
-  #upright span { font-size: 15px; color: var(--ink2); }
-}
+.turnme #upright { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; text-align: center; background: linear-gradient(var(--sky1), var(--sky3)); color: var(--ink); }
+#upright svg { width: 74px; height: 74px; fill: none; stroke: var(--brand); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; animation: uprightTurn 2.4s ease-in-out infinite; }
+#upright b { font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+#upright span { font-size: 15px; color: var(--ink2); }
 @keyframes uprightTurn { 0%, 20% { transform: rotate(90deg); } 60%, 100% { transform: rotate(0); } }
 @media (prefers-reduced-motion: reduce) { #upright svg { animation: none; } }
