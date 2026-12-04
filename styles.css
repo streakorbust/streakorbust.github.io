@@ -1056,17 +1056,15 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #controls.someone .closebtn { background: #fff; color: color-mix(in srgb, var(--tc) 82%, #000); box-shadow: inset 0 0 0 2px var(--tc), 0 4px 12px color-mix(in srgb, var(--tc) 18%, transparent); }
 #controls.someone .skipbtn { border-color: color-mix(in srgb, var(--tc) 35%, #fff); }
 #controls.someone .skipbtn b { color: color-mix(in srgb, var(--tc) 82%, #000); }
-/* The Flip button: the player's name in a white pill on the left, a big "Flip" centered in the space
-   that's left, and the deck on the right as a little stack of cards with the number left on it. */
+/* The Flip button: "Flip" always dead center, the player's name in a white pill on the left (cut short
+   if it would reach Flip), and the deck on the right as a little stack of cards with the number left on it. */
 #controls #btnFlip { flex-direction: row; justify-content: space-between; gap: 10px; padding: 0 16px 0 12px; }
-#btnFlip .flip-word { flex: 1 0 auto; text-align: center; font-size: 27px; font-weight: 800; letter-spacing: .03em; line-height: 1; }
-#btnFlip .flip-who { flex: 0 1 auto; min-width: 0; max-width: 52%; box-sizing: border-box;
+#btnFlip .flip-word { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; text-align: center; font-size: 27px; font-weight: 800; letter-spacing: .03em; line-height: 1; }
+#btnFlip .flip-who { flex: 0 1 auto; min-width: 0; max-width: calc(50% - 50px); margin-right: auto; box-sizing: border-box;
   padding: 6px 12px; border-radius: 999px; background: #fff; color: color-mix(in srgb, var(--tc, #d95926) 85%, #000); font-size: 16px; font-weight: 800; letter-spacing: .01em; line-height: 1.15;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
 #btnFlip .flip-who:empty { display: none; }
-/* With nobody's name showing, "Flip" still sits in the middle of the button. */
-#btnFlip .flip-who:empty + .flip-word { padding-left: 40px; }
-#btnFlip .flip-deck { flex: none; min-width: 30px; height: 40px; padding: 0 4px; box-sizing: border-box;
+#btnFlip .flip-deck { flex: none; margin-left: auto; min-width: 30px; height: 40px; padding: 0 4px; box-sizing: border-box;
   display: flex; align-items: center; justify-content: center; border-radius: 6px; border: 1.5px solid rgba(255, 255, 255, .9); background: rgba(255, 255, 255, .16);
   box-shadow: 3px -3px 0 -1.5px var(--tc, var(--hot)), 3px -3px 0 0 rgba(255, 255, 255, .55), 6px -6px 0 -1.5px var(--tc, var(--hot)), 6px -6px 0 0 rgba(255, 255, 255, .3);
   font-size: 14px; font-weight: 800; letter-spacing: 0; font-variant-numeric: tabular-nums; line-height: 1; }
@@ -1075,7 +1073,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 /* Sideways the button is narrow and tall, so the three stack: name, Flip, deck. */
 @media (min-width: 560px) and (max-height: 520px) {
   #controls #btnFlip { flex-direction: column; justify-content: center; gap: 8px; padding: 8px; }
-  #btnFlip .flip-word { flex: none; padding-left: 0 !important; }
+  #btnFlip .flip-word { position: static; transform: none; flex: none; }
   #btnFlip .flip-who { max-width: 100%; padding: 5px 8px; }
   #btnFlip .flip-deck { height: 32px; margin-top: 4px; }
 }

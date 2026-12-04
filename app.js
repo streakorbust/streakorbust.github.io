@@ -532,7 +532,7 @@
     el.style.fontSize = '';
     if (!el.textContent || !el.clientWidth) return;
     let size = parseFloat(getComputedStyle(el).fontSize);
-    while (el.scrollWidth > el.clientWidth + 1 && size > 13) { size -= 1; el.style.fontSize = size + 'px'; }
+    while (el.scrollWidth > el.clientWidth + 1 && size > 14) { size -= 1; el.style.fontSize = size + 'px'; }
   }
   function layoutSeats() {
     const n = game ? game.s.players.length : 0;
