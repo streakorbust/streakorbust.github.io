@@ -609,7 +609,16 @@
     tmp.innerHTML = html;
     const next = [...tmp.children];
     const cur = [...box.children];
+    // A player who just closed, got chilled, busted, or sat out: their cards gather above the status.
+    // Note where each card is now, so it can glide to its new spot instead of jumping.
+    const gathered = (cls) => / done /.test(` ${cls} `) && !/ busting /.test(` ${cls} `);
+    const moving = [];
     if (cur.length === next.length && cur.every((el, k) => el.dataset.i === next[k].dataset.i)) {
+      cur.forEach((el, k) => {
+        if (!gathered(el.className) && gathered(next[k].className) && !reduceMotion.matches && !document.documentElement.classList.contains('turning')) {
+          moving.push({ seat: el, from: [...el.querySelectorAll('.card')].map((c) => c.getBoundingClientRect()) });
+        }
+      });
       cur.forEach((el, k) => {
         if (el.className !== next[k].className) el.className = next[k].className;
         if (el.innerHTML !== next[k].innerHTML) el.innerHTML = next[k].innerHTML;
@@ -618,7 +627,22 @@
       box.replaceChildren(...next);
     }
     layoutSeats();
+    moving.forEach(({ seat, from }) => {
+      [...seat.querySelectorAll('.card')].forEach((card, n) => {
+        const a = from[n];
+        if (!a) return;
+        const b = card.getBoundingClientRect();
+        if (!b.width) return;
+        const dx = a.left - b.left, dy = a.top - b.top, sx = a.width / b.width;
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(sx - 1) < 0.01) return;
+        card.animate([
+          { transform: `translate(${dx}px, ${dy}px) scale(${sx})`, transformOrigin: '0 0' },
+          { transform: 'none', transformOrigin: '0 0' },
+        ], { duration: 520, delay: n * 18, easing: 'cubic-bezier(.22, .9, .25, 1)', fill: 'backwards' });
+      });
+    });
   }
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
   // ---------------- sound and buzz ----------------
   // Short sounds made on the fly (no audio files to download) and a light buzz on phones that
