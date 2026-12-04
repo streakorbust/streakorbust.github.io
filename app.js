@@ -548,17 +548,15 @@
     for (const cols of [2, 3, 4, 5, 7]) {
       const rows = Math.ceil(7 / cols);
       const byWidth = (W - (cols - 1) * g) / cols;
-      // Reserve a bonus/action row at least ~55% of a number card's size; all 7 must fit across.
-      const byHeight = (H - rowGap - (rows - 1) * g) / (1.4 * (rows + 0.55));
+      // Reserve a bonus/action row about 70% of a number card's size, so those cards are easy to read.
+      const byHeight = (H - rowGap - (rows - 1) * g) / (1.4 * (rows + 0.7));
       const cw = Math.floor(Math.min(byWidth, byHeight, 110));
-      // Bonus/action cards take the height that's left: all 7 across, or two rows (4 and 3) in narrow
-      // boxes where that makes them bigger.
+      // Bonus/action cards take the height that's left, in one row sized for 4 across (a player rarely
+      // holds more; a seat that does gets its row shrunk to fit, below).
       const left = H - rowGap - (rows * cw * 1.4 + (rows - 1) * g);
-      const one = Math.min((W - 6 * g) / 7, left / 1.4, cw);
-      const two = Math.min((W - 3 * g) / 4, (left - g) / 2.8, cw * 0.8);
-      const xw = Math.floor(Math.max(one, two));
+      const xw = Math.floor(Math.min((W - 3 * g) / 4, left / 1.4, cw));
       // Biggest number cards win, as long as the bonus cards are still big enough to read.
-      const ok = Math.min(xw, 15);
+      const ok = Math.min(xw, 26);
       if (!best || ok > best.ok + 2 || (ok >= best.ok - 2 && cw > best.cw)) best = { cols, cw, rows, xw, ok };
     }
     const xw = best.xw;
@@ -566,6 +564,12 @@
     seats.style.setProperty('--cols', best.cols);
     seats.style.setProperty('--cw', best.cw + 'px');
     seats.style.setProperty('--xw', xw + 'px');
+    // A seat with more than 4 bonus/action cards: smaller ones, still in one row.
+    document.querySelectorAll('#seats .seat-extras').forEach((row) => {
+      const k = row.querySelectorAll('.card').length;
+      const fit = Math.floor((W - (k - 1) * g) / Math.max(k, 1));
+      if (k > 4 && fit < xw) row.style.setProperty('--xw', fit + 'px'); else row.style.removeProperty('--xw');
+    });
     // Finished seats: the status sits in a fixed strip at the bottom of the box, and the hand is
     // sized to fit the space above it.
     document.querySelectorAll('#seats .seat.done').forEach((seat) => {

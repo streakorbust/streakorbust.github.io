@@ -310,6 +310,10 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .slot { aspect-ratio: 5 / 7; border-radius: 10%/7.2%; background: color-mix(in srgb, var(--pc) 7%, #f3f7fa); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pc) 12%, transparent); }
 .seat-extras { display: flex; flex-wrap: wrap; align-content: center; gap: 6px; justify-content: center; min-height: calc(var(--xw, 32px) * 1.4); }
 .seat-extras .card { width: var(--xw, 32px); }
+/* Small bonus cards: bigger text and icons so "+4", "×2", and the action icons stay readable. */
+.seat-extras .card.mod .big { font-size: 50cqw; letter-spacing: -.06em; }
+.seat-extras .card.x2 .big { font-size: 54cqw; }
+.seat-extras .card .ic { width: 86cqw; height: 86cqw; }
 /* 4+ players: the hand panel is narrow, so the name gets its own line above the score. */
 
 /* 6 and 9 are underlined so they read correctly upside down. */
