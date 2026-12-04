@@ -25,7 +25,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=122">
+<link rel="stylesheet" href="styles.css?v=123">
 </head>
 <body>
 <div id="app">
@@ -130,7 +130,7 @@
       </main>
     </div>
     <footer id="controls">
-      <button id="btnFlip" class="deckbtn" aria-label="Flip a card"><span><b class="flip-who" id="flipWho"></b><i class="flip-word">Flip</i><small id="deckCount"></small></span></button>
+      <button id="btnFlip" class="deckbtn" aria-label="Flip a card"><b class="flip-who" id="flipWho"></b><span class="flip-word">Flip</span><small class="flip-deck" id="deckCount" title="Cards left in the deck"></small></button>
       <button id="btnSkip" class="skipbtn"><b>Skip</b><small id="skipSub">1 per round</small></button>
       <button id="btnClose" class="closebtn"><b>Close</b></button>
     </footer>
@@ -147,8 +147,8 @@
   <div id="modalWrap" class="hidden"><div id="modal"></div></div>
   <canvas id="fx"></canvas>
 </div>
-<script src="engine.js?v=122" defer></script>
-<script src="net.js?v=122" defer></script>
-<script src="app.js?v=122" defer></script>
+<script src="engine.js?v=123" defer></script>
+<script src="net.js?v=123" defer></script>
+<script src="app.js?v=123" defer></script>
 </body>
 </html>

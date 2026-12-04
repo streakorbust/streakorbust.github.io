@@ -405,7 +405,7 @@
       const tick = (now) => {
         const k = Math.min(1, (now - t0) / fillDur);
         const v = Math.round(total * (1 - Math.pow(1 - k, 2)));
-        count.textContent = `${v} card${v === 1 ? '' : 's'} left`;
+        count.textContent = v;
         if (k < 1) requestAnimationFrame(tick); else resolve();
       };
       requestAnimationFrame(tick);
@@ -515,8 +515,8 @@
     const who = $('#flipWho');
     if (who.textContent !== (whoUp === 'You' ? 'Your turn' : whoUp)) who.textContent = whoUp === 'You' ? 'Your turn' : whoUp;
     fitName(who);
-    $('#deckCount').textContent = cards;
-    $('#btnFlip').setAttribute('aria-label', whoUp ? `Flip a card for ${whoUp}` : 'Flip a card');
+    $('#deckCount').textContent = s.deck.length;
+    $('#btnFlip').setAttribute('aria-label', `${whoUp ? `Flip a card for ${whoUp}` : 'Flip a card'}, ${cards}`);
   }
 
   const bustCardHTML = (p, newId) => cardHTML(p.bust, p.bust.id === newId ? 'new' : '').replace(/<\/div>$/, '<div class="xmark">✕</div></div>');
@@ -527,12 +527,12 @@
   // A phone held sideways: players sit side by side in tall boxes (like the 4-player seats), with the
   // buttons down the right edge.
   const sideways = matchMedia('(min-width: 560px) and (max-height: 520px)');
-  // The name on the Flip button is as big as it can be: long names shrink until they fit.
+  // The name on the Flip button: long names shrink a little to fit, then trail off.
   function fitName(el) {
     el.style.fontSize = '';
     if (!el.textContent || !el.clientWidth) return;
     let size = parseFloat(getComputedStyle(el).fontSize);
-    while (el.scrollWidth > el.clientWidth + 1 && size > 15) { size -= 1; el.style.fontSize = size + 'px'; }
+    while (el.scrollWidth > el.clientWidth + 1 && size > 13) { size -= 1; el.style.fontSize = size + 'px'; }
   }
   function layoutSeats() {
     const n = game ? game.s.players.length : 0;
