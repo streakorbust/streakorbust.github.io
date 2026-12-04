@@ -17,6 +17,11 @@
     return d;
   }
 
+  // Strong randomness for shuffling (the kind used for security), with a fallback for old browsers.
+  const cryptoRandom = () => {
+    try { const u = new Uint32Array(1); crypto.getRandomValues(u); return u[0] / 4294967296; } catch (e) { return Math.random(); }
+  };
+
   function shuffle(arr, rng) {
     const a = arr.slice();
     for (let i = a.length - 1; i > 0; i--) {
@@ -47,7 +52,7 @@
   class Game {
     // opts: { target, dealer, rng, deck (pre-ordered, top = last element; skips shuffle) }
     constructor(names, opts = {}) {
-      this.rng = opts.rng || Math.random;
+      this.rng = opts.rng || cryptoRandom;
       this.events = [];
       this.s = {
         players: names.map((name) => ({ name, total: 0, cards: [], shields: [], bust: null, status: 'active', sweep: false })),
@@ -74,7 +79,7 @@
         delete p.shield;
       }
       const g = Object.create(Game.prototype);
-      g.rng = Math.random;
+      g.rng = cryptoRandom;
       g.events = [];
       g.s = state;
       return g;
@@ -83,7 +88,7 @@
     // Host handoff: a friend's phone takes over the game. That phone only ever saw the face-up cards
     // and the discard pile, never the order of the face-down deck. So it rebuilds the deck from every
     // card nobody has seen and shuffles it fresh: just as random as before, and nobody peeks.
-    static takeOver(state, rng = Math.random) {
+    static takeOver(state, rng = cryptoRandom) {
       const seen = new Set();
       const see = (c) => { if (c && c.id != null) seen.add(c.id); };
       for (const p of state.players) { p.cards.forEach(see); (p.shields || []).forEach(see); see(p.bust); }
