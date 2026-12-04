@@ -585,6 +585,7 @@
     });
   }
 
+  let bustingSeat = null;
   function renderSeats(s, focus, turnP, newId) {
     // Each hand: name/score row, number slots, then a bonus/action row with room for all 7.
     const html = s.players.map((p, i) => {
@@ -597,6 +598,8 @@
       if (p.status !== 'active') cls.push('out', p.status);
       const st = seatStatus(p, b.score);
       if (st) cls.push('done', 'st-' + st.kind);
+      // The player who just busted keeps their hand where it is during the red flash; it gathers once, after.
+      if (st && i === bustingSeat) cls.push('busting');
       if (st && !p.cards.length && !p.shields.length && !p.bust) cls.push('nocards');
       let row = nums.map((c) => cardHTML(c, c.id === newId ? 'new' : '')).join('');
       let used = nums.length;
@@ -916,7 +919,9 @@
         shake();
         await sleep(340);
         shatterReveal();
-        render(s, ev.p, ev.card.id);
+        bustingSeat = ev.p;
+        render(s, ev.p); // no drop-in: the hand holds still until it gathers
+        bustingSeat = null;
         const seat = $(`#seats .seat[data-i="${ev.p}"]`);
         if (seat) seat.classList.add('busting');
         if (mode === 'local') stamp('BUST!', 'bust', `Another ${ev.card.value}`, ev.p);
@@ -1414,12 +1419,19 @@
     clearUndo();
     let btns;
     if (!over) btns = `<button class="btn primary big" id="mNext">Next round<small>${esc(nextDealer)} deals</small></button>`;
-    else if (mode === 'local') btns = `<button class="btn primary big" id="mRematch">Rematch</button><button class="btn ghost" id="mNew">New players</button>`;
-    else if (mode === 'host') btns = `<button class="btn primary big" id="mRematch">Rematch</button><button class="btn ghost" id="mLeave">End room</button>`;
-    else btns = `<button class="btn primary big" disabled>Waiting for a rematch…</button><button class="btn ghost" id="mLeave">Leave room</button>`;
-    // Only the winner gets to brag: on a shared phone that's whoever won, online it's the winner's own phone.
-    const canBrag = over && (mode === 'local' || s.winner === mySeat);
-    if (canBrag) btns = '<button class="btn share-win" id="mShareWin">🏆 Share your win</button>' + btns;
+    else {
+      // Game over: Rematch on top, then smaller choices side by side.
+      // Only the winner gets to brag: on a shared phone that's whoever won, online it's the winner's own phone.
+      const canBrag = mode === 'local' || s.winner === mySeat;
+      const top = mode === 'guest'
+        ? '<button class="btn primary big endmain" disabled>Waiting for a rematch…</button>'
+        : `<button class="btn primary big endmain" id="mRematch">${icon('again')}<span>Rematch<small>Same players, scores back to 0</small></span></button>`;
+      const other = mode === 'local'
+        ? `<button class="endalt" id="mNew">${icon('people')}New players</button>`
+        : `<button class="endalt" id="mLeave">${icon('stop')}${mode === 'host' ? 'End room' : 'Leave room'}</button>`;
+      const brag = canBrag ? `<button class="endalt brag" id="mShareWin">${icon('trophy')}Share the win</button>` : '';
+      btns = `${top}<div class="endrow">${other}${brag}</div>`;
+    }
     // The final screen fits on one phone screen: no "moment of the round", no per-round math.
     openModal(over ? `${head}<div class="sumrows final">${rowsHTML}</div>${achHTML}<div class="mbtns">${btns}</div>`
       : `${head}${momentHTML}<div class="sumrows">${rowsHTML}</div>${achHTML}<div class="mbtns">${btns}</div>`, (m) => {
@@ -1509,15 +1521,30 @@
     }, 'rules-sheet', backToTable);
   }
 
+  // Simple line icons for the menu and end-of-game buttons.
+  const MI = {
+    back: '<path d="M15 5l-7 7 7 7"/>',
+    rules: '<path d="M5 4.5h9.5a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h9.5"/>',
+    share: '<path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>',
+    home: '<path d="M4 11l8-7 8 7"/><path d="M6.5 9.5V20h11V9.5"/>',
+    stop: '<circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/>',
+    people: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.8" cy="9.5" r="2.6"/><path d="M15.6 14.7c2.4-.2 4.3 1.4 4.9 4.8"/>',
+    again: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/>',
+    trophy: '<path d="M8 4.5h8v5a4 4 0 0 1-8 0z"/><path d="M8 6.5H5a3 3 0 0 0 3 4M16 6.5h3a3 3 0 0 1-3 4"/><path d="M12 13.5v3.5M8.5 20h7"/>',
+    hand: '<path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11M11 10.5V5a1.5 1.5 0 0 1 3 0v6M14 10.5V6.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-.5a5.5 5.5 0 0 1-4.6-2.5L4 14.5a1.5 1.5 0 0 1 2.5-1.6L8 15"/>',
+  };
+  const icon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${MI[k]}</svg>`;
+  const mItem = (id, ic, title, sub, cls = '') => `<button class="mitem ${cls}" id="${id}"><span class="mi-ic">${icon(ic)}</span><span class="mi-t"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span></button>`;
+
   function showMenu() {
     heart.stop();
     if (mode !== 'local') { showRoomMenu(); return; }
     openModal(`<h2>Menu</h2><div class="menu-list">
-      <button class="btn ghost" id="mRules">How to play</button>
-      <button class="btn ghost" id="mShare">Share this game</button>
-      <button class="btn ghost" id="mHome">Main menu (game is saved)</button>
-      <button class="btn ghost" id="mEnd" style="color:var(--bad)">End this game</button>
-      <button class="btn primary" id="mBack">Back to the table</button></div>`, (m) => {
+      <button class="btn primary big mback" id="mBack">${icon('back')}Back to the game</button>
+      ${mItem('mRules', 'rules', 'How to play', 'The rules in a minute')}
+      ${mItem('mShare', 'share', 'Share Streak or Bust', 'Send the link to friends')}
+      ${mItem('mHome', 'home', 'Main menu', 'Your game is saved')}
+      ${mItem('mEnd', 'stop', 'End this game', 'Scores will be lost', 'danger')}</div>`, (m) => {
       m.querySelector('#mRules').onclick = showRules;
       m.querySelector('#mShare').onclick = shareApp;
       m.querySelector('#mHome').onclick = () => { closeModal(); showSetup(); };
@@ -2654,13 +2681,13 @@
   function showRoomMenu() {
     const a = game && game.s.awaiting;
     const cover = mode === 'host' && a && a.p != null && presence[a.p] === false && (a.type === 'decide' || a.type === 'target');
-    const coverBtn = cover ? `<button class="btn ghost" id="mCover">Move for ${esc(game.s.players[a.p].name)} (away)</button>` : '';
+    const coverBtn = cover ? mItem('mCover', 'hand', `Move for ${esc(game.s.players[a.p].name)}`, 'They seem to be away') : '';
     openModal(`<h2>Room ${esc(Net.code || '')}</h2><div class="menu-list">
+      <button class="btn primary big mback" id="mBack">${icon('back')}Back to the game</button>
       ${coverBtn}
-      <button class="btn ghost" id="mRules">How to play</button>
-      <button class="btn ghost" id="mShare">Share this game</button>
-      <button class="btn ghost" id="mLeave" style="color:var(--bad)">Leave the game</button>
-      <button class="btn primary" id="mBack">Back to the table</button></div>`, (m) => {
+      ${mItem('mRules', 'rules', 'How to play', 'The rules in a minute')}
+      ${mItem('mShare', 'share', 'Share Streak or Bust', 'Send the link to friends')}
+      ${mItem('mLeave', 'stop', mode === 'host' ? 'End the game' : 'Leave the game', mode === 'host' ? 'Everyone goes back to the menu' : 'You can rejoin with the code', 'danger')}</div>`, (m) => {
       m.querySelector('#mRules').onclick = showRules;
       m.querySelector('#mShare').onclick = shareApp;
       const cb = m.querySelector('#mCover');

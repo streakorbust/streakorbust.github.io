@@ -1078,3 +1078,33 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 /* The table: the current player's box stands out; everyone still in waits more quietly. */
 .seat.turn { border-width: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--pc) 22%, transparent), 0 8px 22px color-mix(in srgb, var(--pc) 22%, transparent); }
 #seats.hasturn .seat:not(.turn):not(.done) { opacity: .48; filter: saturate(.55); }
+
+/* ---------- menu: one big way back, then clear rows with an icon and a short hint ---------- */
+.menu-list .mback { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 6px; text-align: center; }
+.menu-list .mback svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.mitem { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 14px; border-radius: 16px; background: #fff; border: 1px solid var(--line2); text-align: left; color: var(--ink); font: inherit; transition: transform .1s, background .15s; }
+.mitem:active { transform: scale(.98); background: var(--panel); }
+.mi-ic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: color-mix(in srgb, var(--brand, #2a78d6) 10%, #fff); color: var(--brand, #2a78d6); }
+.mi-ic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mi-t { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.mi-t b { font-size: 16.5px; font-weight: 700; }
+.mi-t small { font-size: 13px; color: var(--muted); }
+.mitem.danger { margin-top: 6px; }
+.mitem.danger .mi-ic { background: color-mix(in srgb, var(--bad) 10%, #fff); color: var(--bad); }
+.mitem.danger .mi-t b { color: var(--bad); }
+
+/* ---------- game over: Rematch on top, then two simple choices side by side ---------- */
+#modal.results .endmain { display: flex; align-items: center; justify-content: center; gap: 12px; }
+#modal.results .endmain svg { flex: none; width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+#modal.results .endmain span { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
+#modal.results .endmain small { font-size: 12.5px; font-weight: 500; opacity: .9; margin-top: 2px; }
+.endrow { display: flex; gap: 10px; }
+.endalt { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 8px 12px; border-radius: 16px;
+  background: #fff; border: 1.5px solid var(--line2); color: var(--ink); font: inherit; font-size: 16px; font-weight: 700; box-shadow: 0 2px 8px rgba(15, 42, 68, .06); transition: transform .1s, background .15s; }
+.endalt:active { transform: scale(.97); background: var(--panel); }
+.endalt svg { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--brand, #2a78d6); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.endalt.brag { border-color: #ffc85c; background: linear-gradient(180deg, #fffaf0, #fff3dc); color: #9a5a00; }
+.endalt.brag svg { stroke: #e08a00; }
+#modal.results.final #mNew, #modal.results.final #mLeave { min-height: 50px; font-size: 16px; border: 1.5px solid var(--line2); background: #fff; box-shadow: 0 2px 8px rgba(15, 42, 68, .06); }
+#modal.results.final #mShareWin { min-height: 50px; font-size: 16px; border-radius: 16px; }
+#modal.results.final.tight #mNew, #modal.results.final.tight #mLeave, #modal.results.final.tight #mShareWin { min-height: 44px; }
