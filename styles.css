@@ -449,8 +449,6 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .rs-go { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #1667b8; font-size: 18px; padding-left: 3px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, .15); animation: rsPulse 2s ease-in-out infinite; }
 @keyframes rsPulse { 50% { transform: scale(1.08); box-shadow: 0 0 0 8px rgba(255, 255, 255, .25); } }
-#modal.results #mNext { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
-#modal.results #mNext small { display: block; max-width: 100%; font-size: 13px; font-weight: 500; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Short phones (iPhone SE height): compact the results rows and the setup logo so nothing scrolls. */
 @media (max-height: 740px) {
@@ -854,7 +852,6 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #modal.results.final .achchips { flex-wrap: nowrap; overflow: hidden; gap: 4px; }
 #modal.results.final .achchip { padding: 3px 8px; font-size: 12px; white-space: nowrap; }
 #modal.results.final .mbtns { gap: 8px; }
-#modal.results.final #mShareWin { min-height: 50px; font-size: 17px; border-radius: 16px; }
 #modal.results.final #mRematch { min-height: 56px; font-size: 19px; }
 #modal.results.final #mNew, #modal.results.final #mLeave { min-height: 44px; font-size: 16px; }
 #modal.results.final .sumrow { grid-template-columns: 1fr auto; align-items: center; padding: 7px 14px 8px 22px; }
@@ -872,9 +869,9 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #modal.results.final h3 { margin: 0 0 5px !important; }
 #modal.results.final .achflow { margin-bottom: 10px; }
 #modal.results.final .mbtns { gap: 6px; }
-#modal.results.final #mShareWin { min-height: 46px; }
+#modal.results.final #mShareWin { min-height: 50px; }
 #modal.results.final #mRematch { min-height: 52px; }
-#modal.results.final #mNew, #modal.results.final #mLeave { min-height: 38px; font-size: 15px; border: 0; background: none; box-shadow: none; }
+#modal.results.final #mNew, #modal.results.final #mLeave { min-height: 50px; }
 /* Short screens: the final results tighten itself until everything fits (see fitFinal). */
 #modal.results.final.tight { padding-top: 8px; }
 #modal.results.final.tight .winner small { display: none; }
@@ -1080,8 +1077,6 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #seats.hasturn .seat:not(.turn):not(.done) { opacity: .48; filter: saturate(.55); }
 
 /* ---------- menu: one big way back, then clear rows with an icon and a short hint ---------- */
-.menu-list .mback { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 6px; text-align: center; }
-.menu-list .mback svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .mitem { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 14px; border-radius: 16px; background: #fff; border: 1px solid var(--line2); text-align: left; color: var(--ink); font: inherit; transition: transform .1s, background .15s; }
 .mitem:active { transform: scale(.98); background: var(--panel); }
 .mi-ic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: color-mix(in srgb, var(--brand, #2a78d6) 10%, #fff); color: var(--brand, #2a78d6); }
@@ -1093,18 +1088,58 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .mitem.danger .mi-ic { background: color-mix(in srgb, var(--bad) 10%, #fff); color: var(--bad); }
 .mitem.danger .mi-t b { color: var(--bad); }
 
-/* ---------- game over: Rematch on top, then two simple choices side by side ---------- */
-#modal.results .endmain { display: flex; align-items: center; justify-content: center; gap: 12px; }
-#modal.results .endmain svg { flex: none; width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-#modal.results .endmain span { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
-#modal.results .endmain small { font-size: 12.5px; font-weight: 500; opacity: .9; margin-top: 2px; }
-.endrow { display: flex; gap: 10px; }
-.endalt { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 8px 12px; border-radius: 16px;
-  background: #fff; border: 1.5px solid var(--line2); color: var(--ink); font: inherit; font-size: 16px; font-weight: 700; box-shadow: 0 2px 8px rgba(15, 42, 68, .06); transition: transform .1s, background .15s; }
-.endalt:active { transform: scale(.97); background: var(--panel); }
-.endalt svg { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--brand, #2a78d6); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.endalt.brag { border-color: #ffc85c; background: linear-gradient(180deg, #fffaf0, #fff3dc); color: #9a5a00; }
-.endalt.brag svg { stroke: #e08a00; }
-#modal.results.final #mNew, #modal.results.final #mLeave { min-height: 50px; font-size: 16px; border: 1.5px solid var(--line2); background: #fff; box-shadow: 0 2px 8px rgba(15, 42, 68, .06); }
-#modal.results.final #mShareWin { min-height: 50px; font-size: 16px; border-radius: 16px; }
-#modal.results.final.tight #mNew, #modal.results.final.tight #mLeave, #modal.results.final.tight #mShareWin { min-height: 44px; }
+/* ---------- the big "keep playing" button: Rematch, Next round, Back to the game ---------- */
+.cta { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 68px; padding: 10px 16px 10px 12px; box-sizing: border-box; overflow: hidden;
+  border: 0; border-radius: 20px; font: inherit; color: #fff; text-align: left; cursor: pointer;
+  background: linear-gradient(135deg, #ff8a4c 0%, #f2622e 48%, #e9433f 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 2px 4px rgba(219, 80, 33, .25), 0 10px 24px rgba(242, 98, 46, .32); transition: transform .12s, box-shadow .15s, filter .15s; }
+.cta::after { content: ""; position: absolute; inset: 0 0 50% 0; background: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0)); pointer-events: none; }
+.cta:active { transform: scale(.97); filter: brightness(.96); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 1px 2px rgba(219, 80, 33, .25), 0 4px 12px rgba(242, 98, 46, .28); }
+.cta:disabled { cursor: default; background: linear-gradient(135deg, #b9c7d4, #93a6b8); box-shadow: none; }
+.cta-ic { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: rgba(255, 255, 255, .22); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .35); }
+.cta-ic svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+#mBack .cta-ic svg { fill: #fff; stroke-width: 2; margin-left: 3px; }
+.cta-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cta-t b { font-size: 20px; font-weight: 800; letter-spacing: -.01em; line-height: 1.1; }
+.cta-t small { font-size: 13px; font-weight: 500; opacity: .92; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cta-go { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #fff; }
+.cta-go svg { width: 18px; height: 18px; fill: none; stroke: var(--hot); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.cta:disabled .cta-go { display: none; }
+.menu-list .cta { margin-bottom: 6px; }
+
+/* ---------- the smaller choices under it: New players, Share the win, Leave room ---------- */
+.endrow { display: flex; gap: 8px; }
+.cta2 { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; padding: 8px 10px 8px 8px; box-sizing: border-box;
+  border-radius: 18px; font: inherit; cursor: pointer; color: #134a7c; background: linear-gradient(180deg, #fff, #f1f7fd);
+  border: 1.5px solid #cfe2f3; box-shadow: inset 0 1px 0 #fff, 0 4px 12px rgba(22, 119, 201, .1); transition: transform .12s, background .15s; }
+.cta2:active { transform: scale(.97); background: #eaf3fb; }
+.cta2 b { font-size: 15.5px; letter-spacing: -.01em; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cta2-ic { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg, #4ea3ec, #1677c9); box-shadow: 0 2px 6px rgba(22, 119, 201, .3); }
+.cta2-ic svg { width: 17px; height: 17px; fill: none; stroke: #fff; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+.cta2.brag { color: #8a4b00; background: linear-gradient(180deg, #fffaf0, #fff0d4); border-color: #ffd58a; box-shadow: inset 0 1px 0 #fff, 0 4px 12px rgba(224, 138, 0, .14); }
+.cta2.brag .cta2-ic { background: linear-gradient(135deg, #ffc23d, #f08c00); box-shadow: 0 2px 6px rgba(240, 140, 0, .35); }
+.cta2.brag:active { background: #ffefcc; }
+.cta2.quiet { color: #4a6279; background: #fff; border-color: var(--line2); box-shadow: 0 2px 8px rgba(15, 42, 68, .06); }
+.cta2.quiet .cta2-ic { background: #eef3f7; box-shadow: none; }
+.cta2.quiet .cta2-ic svg { stroke: #5d7186; }
+/* The smallest phones: icon above the words so the labels fit in full. */
+@media (max-width: 360px) {
+  .cta2 { flex-direction: column; gap: 3px; padding: 6px 6px; }
+  .cta2-ic { width: 26px; height: 26px; }
+  .cta2-ic svg { width: 15px; height: 15px; }
+  .cta2 b { font-size: 14.5px; }
+  .cta { gap: 11px; }
+  .cta-ic { width: 40px; height: 40px; }
+}
+/* Short final screens tighten (see fitFinal). */
+#modal.results.final.tight .cta { min-height: 58px; }
+#modal.results.final.tight .cta-ic { width: 40px; height: 40px; }
+#modal.results.final.tight .cta2 { min-height: 48px; }
+#modal.results.final.tighter .cta-t small { display: none; }
+@media (min-width: 560px) and (max-height: 520px) {
+  #modal.results .mbtns .cta, #modal.results .mbtns .endrow { flex: 1 1 0; min-height: 52px; }
+  .cta, #modal.results #mRematch, #modal.results #mNext { min-height: 48px; padding-top: 5px; padding-bottom: 5px; }
+  .cta-ic { width: 36px; height: 36px; }
+  .cta-t b { font-size: 18px; }
+  .cta2, #modal.results.final #mNew, #modal.results.final #mLeave, #modal.results.final #mShareWin { min-height: 42px; }
+}

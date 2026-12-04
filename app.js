@@ -1418,18 +1418,17 @@
     // Once a round is over it's final: no undoing the close that ended it.
     clearUndo();
     let btns;
-    if (!over) btns = `<button class="btn primary big" id="mNext">Next round<small>${esc(nextDealer)} deals</small></button>`;
+    if (!over) btns = cta('mNext', 'next', 'Next round', `${esc(nextDealer)} deals`);
     else {
       // Game over: Rematch on top, then smaller choices side by side.
       // Only the winner gets to brag: on a shared phone that's whoever won, online it's the winner's own phone.
       const canBrag = mode === 'local' || s.winner === mySeat;
       const top = mode === 'guest'
-        ? '<button class="btn primary big endmain" disabled>Waiting for a rematch…</button>'
-        : `<button class="btn primary big endmain" id="mRematch">${icon('again')}<span>Rematch<small>Same players, scores back to 0</small></span></button>`;
-      const other = mode === 'local'
-        ? `<button class="endalt" id="mNew">${icon('people')}New players</button>`
-        : `<button class="endalt" id="mLeave">${icon('stop')}${mode === 'host' ? 'End room' : 'Leave room'}</button>`;
-      const brag = canBrag ? `<button class="endalt brag" id="mShareWin">${icon('trophy')}Share the win</button>` : '';
+        ? cta('mWait', 'again', 'Waiting for a rematch…', 'The host starts the next game', 'disabled')
+        : cta('mRematch', 'again', 'Rematch', 'Same players, new game');
+      const other = mode === 'local' ? cta2('mNew', 'people', 'New players')
+        : cta2('mLeave', 'stop', mode === 'host' ? 'End room' : 'Leave room', 'quiet');
+      const brag = canBrag ? cta2('mShareWin', 'trophy', 'Share the win', 'brag') : '';
       btns = `${top}<div class="endrow">${other}${brag}</div>`;
     }
     // The final screen fits on one phone screen: no "moment of the round", no per-round math.
@@ -1530,17 +1529,22 @@
     stop: '<circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/>',
     people: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.8" cy="9.5" r="2.6"/><path d="M15.6 14.7c2.4-.2 4.3 1.4 4.9 4.8"/>',
     again: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/>',
+    play: '<path d="M8.5 5.5v13l10-6.5z"/>',
+    next: '<path d="M5 12h13"/><path d="M13 6.5l5.5 5.5-5.5 5.5"/>',
     trophy: '<path d="M8 4.5h8v5a4 4 0 0 1-8 0z"/><path d="M8 6.5H5a3 3 0 0 0 3 4M16 6.5h3a3 3 0 0 1-3 4"/><path d="M12 13.5v3.5M8.5 20h7"/>',
     hand: '<path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11M11 10.5V5a1.5 1.5 0 0 1 3 0v6M14 10.5V6.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-.5a5.5 5.5 0 0 1-4.6-2.5L4 14.5a1.5 1.5 0 0 1 2.5-1.6L8 15"/>',
   };
   const icon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${MI[k]}</svg>`;
+  // The big "keep playing" button: an icon in a soft circle, a title, a short hint, and an arrow.
+  const cta = (id, ic, title, sub, extra = '') => `<button class="cta" id="${id}" ${extra}><span class="cta-ic">${icon(ic)}</span><span class="cta-t"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span><span class="cta-go" aria-hidden="true">${icon('next')}</span></button>`;
+  const cta2 = (id, ic, title, cls = '') => `<button class="cta2 ${cls}" id="${id}"><span class="cta2-ic">${icon(ic)}</span><b>${title}</b></button>`;
   const mItem = (id, ic, title, sub, cls = '') => `<button class="mitem ${cls}" id="${id}"><span class="mi-ic">${icon(ic)}</span><span class="mi-t"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span></button>`;
 
   function showMenu() {
     heart.stop();
     if (mode !== 'local') { showRoomMenu(); return; }
     openModal(`<h2>Menu</h2><div class="menu-list">
-      <button class="btn primary big mback" id="mBack">${icon('back')}Back to the game</button>
+      ${cta('mBack', 'play', 'Back to the game', game ? `Round ${game.s.round} · first to ${game.s.target}` : '')}
       ${mItem('mRules', 'rules', 'How to play', 'The rules in a minute')}
       ${mItem('mShare', 'share', 'Share Streak or Bust', 'Send the link to friends')}
       ${mItem('mHome', 'home', 'Main menu', 'Your game is saved')}
@@ -2683,7 +2687,7 @@
     const cover = mode === 'host' && a && a.p != null && presence[a.p] === false && (a.type === 'decide' || a.type === 'target');
     const coverBtn = cover ? mItem('mCover', 'hand', `Move for ${esc(game.s.players[a.p].name)}`, 'They seem to be away') : '';
     openModal(`<h2>Room ${esc(Net.code || '')}</h2><div class="menu-list">
-      <button class="btn primary big mback" id="mBack">${icon('back')}Back to the game</button>
+      ${cta('mBack', 'play', 'Back to the game', game ? `Round ${game.s.round} · first to ${game.s.target}` : '')}
       ${coverBtn}
       ${mItem('mRules', 'rules', 'How to play', 'The rules in a minute')}
       ${mItem('mShare', 'share', 'Share Streak or Bust', 'Send the link to friends')}
