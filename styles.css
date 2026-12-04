@@ -1034,3 +1034,15 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   #modal.picker .pick { gap: 6px; }
   #modal.picker .pick button { min-height: 58px; padding-top: 6px; padding-bottom: 6px; }
 }
+
+/* ---------- whose turn: the buttons wear the current player's name and color ---------- */
+#controls.someone .deckbtn { background: var(--tc); box-shadow: 0 1px 2px color-mix(in srgb, var(--tc) 40%, transparent), 0 6px 16px color-mix(in srgb, var(--tc) 30%, transparent); }
+#controls.someone .closebtn { background: #fff; color: color-mix(in srgb, var(--tc) 82%, #000); box-shadow: inset 0 0 0 2px var(--tc), 0 4px 12px color-mix(in srgb, var(--tc) 18%, transparent); }
+#controls.someone .skipbtn { border-color: color-mix(in srgb, var(--tc) 35%, #fff); }
+#controls.someone .skipbtn b { color: color-mix(in srgb, var(--tc) 82%, #000); }
+.deckbtn .flip-who { display: block; max-width: 92%; margin: 0 auto 1px; font-size: 13px; font-weight: 700; letter-spacing: .02em; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .95; }
+.deckbtn .flip-who:empty { display: none; }
+.deckbtn > span { width: 100%; padding: 0 10px; box-sizing: border-box; }
+/* The table: the current player's box stands out; everyone still in waits more quietly. */
+.seat.turn { border-width: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--pc) 22%, transparent), 0 8px 22px color-mix(in srgb, var(--pc) 22%, transparent); }
+#seats.hasturn .seat:not(.turn):not(.done) { opacity: .48; filter: saturate(.55); }

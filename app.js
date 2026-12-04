@@ -481,7 +481,6 @@
   function render(s, focus, newId) {
     $('#roundLbl').textContent = `Round ${s.round}`;
     $('#targetLbl').textContent = `to ${s.target}`;
-    $('#deckCount').textContent = `${s.deck.length} card${s.deck.length === 1 ? '' : 's'} left`;
     const turnP = s.awaiting && s.awaiting.type === 'decide' ? s.awaiting.p : null;
     // Whose turn to show: the player deciding now, or (during animations) the last player to get a turn.
     const cur = turnP != null ? turnP : s.phase === 'play' ? lastTurnP : null;
@@ -508,6 +507,14 @@
     const sp = cur != null ? s.players[cur] : null;
     const lastIn = sp && sp.status === 'active' && s.players.filter((p) => p.status === 'active').length <= 1;
     $('#skipSub').textContent = sp && sp.skipUsed ? 'used' : lastIn ? 'last one in' : '1 per round';
+    // Whose turn it is, right on the buttons, in that player's color (the same on one phone and online).
+    const cards = `${s.deck.length} card${s.deck.length === 1 ? '' : 's'} left`;
+    ctr.classList.toggle('someone', cur != null);
+    if (cur != null) ctr.style.setProperty('--tc', pc(cur)); else ctr.style.removeProperty('--tc');
+    const whoUp = cur == null ? '' : mode !== 'local' && cur === mySeat ? 'You' : s.players[cur].name;
+    $('#flipWho').textContent = whoUp;
+    $('#deckCount').textContent = cards;
+    $('#btnFlip').setAttribute('aria-label', whoUp ? `Flip a card for ${whoUp}` : 'Flip a card');
   }
 
   const bustCardHTML = (p, newId) => cardHTML(p.bust, p.bust.id === newId ? 'new' : '').replace(/<\/div>$/, '<div class="xmark">✕</div></div>');
@@ -862,7 +869,9 @@
           if (mode === 'local') banner(s.players[ev.p].name, 'Your turn', pc(ev.p));
           else if (ev.p === mySeat) banner('Your turn', s.players[ev.p].name, pc(ev.p));
           else banner(s.players[ev.p].name, 'is up', pc(ev.p));
-          await sleep(260);
+          // A new player is up: the buttons wait a moment so a quick extra tap by the last player
+          // doesn't flip for the next one.
+          await sleep(700);
         }
         lastTurnP = ev.p;
         break;
