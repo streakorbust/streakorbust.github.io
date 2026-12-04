@@ -1529,7 +1529,7 @@
     stop: '<circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/>',
     people: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.8" cy="9.5" r="2.6"/><path d="M15.6 14.7c2.4-.2 4.3 1.4 4.9 4.8"/>',
     again: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/>',
-    play: '<path d="M8.5 5.5v13l10-6.5z"/>',
+    play: '<path class="solid" d="M9 5.5v13l10-6.5z"/>',
     next: '<path d="M5 12h13"/><path d="M13 6.5l5.5 5.5-5.5 5.5"/>',
     trophy: '<path d="M8 4.5h8v5a4 4 0 0 1-8 0z"/><path d="M8 6.5H5a3 3 0 0 0 3 4M16 6.5h3a3 3 0 0 1-3 4"/><path d="M12 13.5v3.5M8.5 20h7"/>',
     hand: '<path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11M11 10.5V5a1.5 1.5 0 0 1 3 0v6M14 10.5V6.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-.5a5.5 5.5 0 0 1-4.6-2.5L4 14.5a1.5 1.5 0 0 1 2.5-1.6L8 15"/>',
@@ -1553,7 +1553,7 @@
       m.querySelector('#mShare').onclick = shareApp;
       m.querySelector('#mHome').onclick = () => { closeModal(); showSetup(); };
       m.querySelector('#mEnd').onclick = () => {
-        openModal(`<h2>End this game?</h2><p>Scores will be lost.</p><div class="mbtns"><button class="btn pink" id="mYes">End game</button><button class="btn ghost" id="mNo">Keep playing</button></div>`, (mm) => {
+        openModal(`<h2>End this game?</h2><p>The scores will be lost.</p><div class="mbtns">${cta('mNo', 'play', 'Keep playing', 'Back to the game')}<button class="dangerbtn" id="mYes">${icon('stop')}End this game</button></div>`, (mm) => {
           mm.querySelector('#mYes').onclick = () => { store.del(SAVE); game = null; closeModal(); showSetup(); };
           mm.querySelector('#mNo').onclick = () => { closeModal(); settle(); };
         }, '', backToTable);
@@ -2700,7 +2700,7 @@
         const host = mode === 'host';
         if (host && nextHostSeat() != null) { askHostLeave(false); return; }
         openModal(`<h2>${host ? 'End the game?' : 'Leave the game?'}</h2><p>${host ? 'Everyone in the room will be sent back to the menu.' : 'Your seat stays open, so you can rejoin with the code while the game is on.'}</p>
-          <div class="mbtns"><button class="btn pink" id="mYes">${host ? 'End game' : 'Leave'}</button><button class="btn ghost" id="mNo">Keep playing</button></div>`, (mm) => {
+          <div class="mbtns">${cta('mNo', 'play', 'Keep playing', 'Back to the game')}<button class="dangerbtn" id="mYes">${icon('stop')}${host ? 'End the game' : 'Leave the game'}</button></div>`, (mm) => {
           mm.querySelector('#mYes').onclick = () => leaveRoom();
           mm.querySelector('#mNo').onclick = () => { closeModal(); settle(); };
         }, '', backToTable);
@@ -2727,7 +2727,7 @@
     const code = onlineGameSaved();
     if (!code) { go(); return; }
     openModal(`<h2>Leave your online game?</h2><p>You're still in online room <b>${esc(code)}</b>. You can play one game at a time, so leave that room to start a game on this phone.</p>
-      <div class="mbtns"><button class="btn pink" id="mYes">Leave room and play here</button><button class="btn ghost" id="mNo">Keep my online game</button></div>`, (m) => {
+      <div class="mbtns">${cta('mNo', 'play', 'Stay in the room', 'Keep your online game')}<button class="dangerbtn" id="mYes">${icon('stop')}Leave room and play here</button></div>`, (m) => {
       m.querySelector('#mYes').onclick = () => { store.del(HOSTED); store.del(ROOM); closeModal(); go(); };
       m.querySelector('#mNo').onclick = () => { closeModal(); setHomeMode('online'); };
     }, '', closeModal);
@@ -2735,7 +2735,7 @@
   function needOnlyOnline(go) {
     if (!localGameSaved()) { go(); return; }
     openModal(`<h2>End your game on this phone?</h2><p>You have a one-phone game going. You can play one game at a time, so end it to play online.</p>
-      <div class="mbtns"><button class="btn pink" id="mYes">End it and play online</button><button class="btn ghost" id="mNo">Keep my game</button></div>`, (m) => {
+      <div class="mbtns">${cta('mNo', 'play', 'Keep my game', 'It stays saved on this phone')}<button class="dangerbtn" id="mYes">${icon('stop')}End it and play online</button></div>`, (m) => {
       m.querySelector('#mYes').onclick = () => { store.del(SAVE); closeModal(); go(); };
       m.querySelector('#mNo').onclick = () => { closeModal(); setHomeMode('local'); };
     }, '', closeModal);
@@ -2894,10 +2894,10 @@
   $('#btnRules').onclick = showRules;
   $('#btnShareApp').onclick = shareApp;
   $('#btnEndSaved').onclick = () => {
-    openModal(`<h2>End this game and start a new one?</h2><p>The current scores will be lost.</p>
-      <div class="mbtns"><button class="btn pink" id="mYes">End it and start new</button><button class="btn ghost" id="mNo">Keep playing this one</button></div>`, (m) => {
+    openModal(`<h2>Start a new game?</h2><p>This ends the game in progress, and its scores will be lost.</p>
+      <div class="mbtns">${cta('mNo', 'play', 'Keep playing', 'Back to the game in progress')}<button class="dangerbtn" id="mYes">${icon('stop')}End it and start new</button></div>`, (m) => {
       m.querySelector('#mYes').onclick = () => { store.del(SAVE); game = null; closeModal(); showSetup(); };
-      m.querySelector('#mNo').onclick = closeModal;
+      m.querySelector('#mNo').onclick = () => { closeModal(); $('#btnResume').click(); };
     }, '', closeModal);
   };
   $('#btnMenu').onclick = () => { showMenu(); };

@@ -505,7 +505,10 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 /* ---------- one game at a time: with a saved game, setup only offers continue / end ---------- */
 #setup.has-save #localPane .panel, #setup.has-save #btnStart { display: none; }
-.end-saved { color: var(--bad); font-weight: 600; }
+.end-saved .mi-ic { background: #eef3f7; color: #4a6279; }
+.end-saved .mi-ic svg { stroke-width: 2.4; }
+.end-saved .mi-t b { color: var(--ink); }
+.end-saved.hidden { display: none; }
 
 /* ---------- last game recap on the home screen ---------- */
 .recap { background: var(--panel); border-radius: var(--r-lg); padding: 12px 14px 13px; box-shadow: var(--shadow); animation: spUp .5s cubic-bezier(.2, .8, .3, 1) .15s both; }
@@ -1098,7 +1101,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .cta:disabled { cursor: default; background: linear-gradient(135deg, #b9c7d4, #93a6b8); box-shadow: none; }
 .cta-ic { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: rgba(255, 255, 255, .22); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .35); }
 .cta-ic svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-#mBack .cta-ic svg { fill: #fff; stroke-width: 2; margin-left: 3px; }
+.cta-ic svg .solid { fill: #fff; stroke-width: 2; }
 .cta-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .cta-t b { font-size: 20px; font-weight: 800; letter-spacing: -.01em; line-height: 1.1; }
 .cta-t small { font-size: 13px; font-weight: 500; opacity: .92; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1143,3 +1146,9 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   .cta-t b { font-size: 18px; }
   .cta2, #modal.results.final #mNew, #modal.results.final #mLeave, #modal.results.final #mShareWin { min-height: 42px; }
 }
+
+/* A clear "this ends something" button for confirm sheets: red outline, red words, never filled. */
+.dangerbtn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; border-radius: 16px; font: inherit; font-size: 16px; font-weight: 700;
+  color: var(--bad); background: #fff; border: 1.5px solid color-mix(in srgb, var(--bad) 35%, #fff); transition: transform .12s, background .15s; }
+.dangerbtn:active { transform: scale(.97); background: color-mix(in srgb, var(--bad) 6%, #fff); }
+.dangerbtn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
