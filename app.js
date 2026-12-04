@@ -512,7 +512,9 @@
     ctr.classList.toggle('someone', cur != null);
     if (cur != null) ctr.style.setProperty('--tc', pc(cur)); else ctr.style.removeProperty('--tc');
     const whoUp = cur == null ? '' : mode !== 'local' && cur === mySeat ? 'You' : s.players[cur].name;
-    $('#flipWho').textContent = whoUp;
+    const who = $('#flipWho');
+    if (who.textContent !== (whoUp === 'You' ? 'Your turn' : whoUp)) who.textContent = whoUp === 'You' ? 'Your turn' : whoUp;
+    fitName(who);
     $('#deckCount').textContent = cards;
     $('#btnFlip').setAttribute('aria-label', whoUp ? `Flip a card for ${whoUp}` : 'Flip a card');
   }
@@ -525,6 +527,13 @@
   // A phone held sideways: players sit side by side in tall boxes (like the 4-player seats), with the
   // buttons down the right edge.
   const sideways = matchMedia('(min-width: 560px) and (max-height: 520px)');
+  // The name on the Flip button is as big as it can be: long names shrink until they fit.
+  function fitName(el) {
+    el.style.fontSize = '';
+    if (!el.textContent || !el.clientWidth) return;
+    let size = parseFloat(getComputedStyle(el).fontSize);
+    while (el.scrollWidth > el.clientWidth + 1 && size > 15) { size -= 1; el.style.fontSize = size + 'px'; }
+  }
   function layoutSeats() {
     const n = game ? game.s.players.length : 0;
     $('#seats').classList.toggle('four', n === 4 || (sideways.matches && n > 0));
