@@ -1178,10 +1178,15 @@
     }[a.action];
     const opts = a.options.map((i, k) => {
       const p = s.players[i]; const b = breakdown(p);
-      const n = p.cards.filter((c) => c.kind === 'num').length;
+      // Their actual cards, small: numbers low to high (easy to spot what would bust them), then bonuses.
+      const nums = p.cards.filter((c) => c.kind === 'num').sort((x, y) => x.value - y.value);
+      const extras = p.cards.filter((c) => c.kind !== 'num');
+      const chips = nums.map((c) => `<span class="mc" style="--c:${NUM_COLORS[c.value]}">${c.value}</span>`).join('')
+        + extras.map((c) => `<span class="mc bonus">${c.kind === 'x2' ? '×2' : `+${c.value}`}</span>`).join('')
+        + p.shields.map(() => `<span class="mc life" title="Lifeline">${ICONS.shield}</span>`).join('');
       return `<button data-i="${i}" style="--pc:${pc(i)}; animation-delay:${0.12 + k * 0.06}s">
         <div class="pk-who"><div class="pn"><span class="pn-t">${esc(p.name)}</span>${i === a.p ? '<span class="you">YOU</span>' : ''}</div>
-        <div class="pm">${n} number${n === 1 ? '' : 's'}${p.shields.length ? ` · ${p.shields.length} Lifeline${p.shields.length > 1 ? 's' : ''}` : ''}</div></div>
+        <div class="pk-hand">${chips || '<span class="pk-none">No cards yet</span>'}</div></div>
         <div class="pk-stat rd">+${b.score}</div><div class="pk-stat tot">${p.total}</div></button>`;
     }).join('');
     openModal(`<div class="pk-hero">

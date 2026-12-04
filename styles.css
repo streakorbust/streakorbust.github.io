@@ -367,8 +367,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #modal.picker.rush h2 { color: #17844a; }
 #modal.picker.shield h2 { color: #7a35c4; }
 #modal.picker p { margin: 0; max-width: 34ch; font-size: 15px; }
-#modal.picker .pick { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
-#modal.picker .pick button { flex: 1 1 0; min-height: 66px; max-height: 128px; padding: 12px 18px 12px 26px; border-radius: 18px; background: #fff;
+#modal.picker .pick { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; margin: 0 -6px; padding: 0 6px 6px; }
+#modal.picker .pick button { flex: 1 0 auto; min-height: 66px; max-height: 128px; padding: 12px 18px 12px 26px; border-radius: 18px; background: #fff;
   border: 1.5px solid var(--line); box-shadow: var(--shadow); animation: pkbtn .4s cubic-bezier(.2, .9, .3, 1) both; }
 #modal.picker .pick button::before { left: 11px; width: 5px; height: 60%; }
 #modal.picker .pick button:active { transform: scale(.97); border-color: var(--pc); background: color-mix(in srgb, var(--pc) 8%, #fff); }
@@ -650,14 +650,28 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 /* ---------- picker: one clear "who drew it" line, round + total columns ---------- */
 #modal.picker h2 { font-size: 30px; line-height: 1.1; }
 #modal.picker .pk-hero p { color: var(--ink2); }
-.pk-cols { flex: none; display: grid; grid-template-columns: 1fr 76px 64px; padding: 0 18px 0 26px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.pk-cols { flex: none; display: grid; grid-template-columns: 1fr 62px 52px; padding: 0 18px 0 26px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .pk-cols span:not(:first-child) { text-align: right; }
-#modal.picker .pick button { display: grid; grid-template-columns: 1fr 76px 64px; align-items: center; }
+#modal.picker .pick button { display: grid; grid-template-columns: 1fr 62px 52px; align-items: center; }
 .pk-stat { text-align: right; font-size: 26px; font-weight: 800; line-height: 1; }
 .pk-stat.rd { color: var(--pc); }
 .pk-stat.tot { color: var(--ink); }
 @media (max-height: 740px) { #modal.picker h2 { font-size: 25px; } .pk-stat { font-size: 22px; } }
-@media (max-width: 360px) { .pk-cols, #modal.picker .pick button { grid-template-columns: 1fr 64px 52px; } }
+@media (max-width: 360px) { .pk-cols, #modal.picker .pick button { grid-template-columns: 1fr 54px 44px; } }
+/* Short screens: the players' cards matter more than the big picture of the card that was drawn. */
+@media (max-height: 700px) and (orientation: portrait) { #modal.picker .pk-card { display: none; } }
+/* Each player's cards in the picker, small, so you can see what everyone already holds. */
+.pk-who { min-width: 0; }
+.pk-hand { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 5px; }
+.pk-hand .mc { display: inline-grid; place-items: center; min-width: 21px; height: 25px; padding: 0 3px; box-sizing: border-box; border-radius: 5px;
+  font-size: 13px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.02em;
+  color: color-mix(in srgb, var(--c) 80%, #000); background: color-mix(in srgb, var(--c) 13%, #fff); border: 1.5px solid color-mix(in srgb, var(--c) 50%, #fff); }
+.pk-hand .mc.bonus { --c: #12a091; }
+.pk-hand .mc.life { --c: #9550e0; padding: 3px; }
+.pk-hand .mc.life svg { width: 15px; height: 15px; }
+.pk-hand .mc.life svg path:first-child { fill: #9550e0; }
+.pk-hand .mc.life svg path:last-child { stroke: #fff; }
+.pk-none { font-size: 13px; font-weight: 500; color: var(--muted); }
 
 /* ---------- away players: countdown / waiting-for-host note ---------- */
 #awayNote { position: fixed; left: 50%; top: calc(var(--safe-t) + 54px); transform: translate(-50%, -8px); z-index: 31; max-width: 92vw; padding: 9px 16px;
