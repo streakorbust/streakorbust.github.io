@@ -871,7 +871,7 @@
           else banner(s.players[ev.p].name, 'is up', pc(ev.p));
           // A new player is up: the buttons wait a moment so a quick extra tap by the last player
           // doesn't flip for the next one.
-          await sleep(500);
+          await sleep(300);
         }
         lastTurnP = ev.p;
         break;
